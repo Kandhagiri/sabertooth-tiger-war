@@ -1,4 +1,4 @@
-const CACHE_NAME = 'saber-volt-v3';
+const CACHE_NAME = 'saber-volt-v4';
 
 const PRECACHE_URLS = [
   './',
@@ -13,12 +13,19 @@ const PRECACHE_URLS = [
   './assets/sprites/jungle_bg.jpg',
   './assets/sprites/jungle_bg_2.jpg',
   './assets/sprites/jungle_bg_3.jpg',
+  './assets/sprites/bg_swamp.jpg',
+  './assets/sprites/bg_glacier.jpg',
+  './assets/sprites/bg_canyon.jpg',
   './assets/sprites/hero_tiger.png',
   './assets/sprites/dragon_stalker.png',
   './assets/sprites/dragon_wyvern.png',
   './assets/sprites/dragon_phantom.png',
   './assets/sprites/dragon_brute.png',
-  './assets/sprites/dragon_boss.png'
+  './assets/sprites/dragon_boss.png',
+  './assets/sprites/enemy_scorpion.png',
+  './assets/sprites/enemy_gorilla.png',
+  './assets/sprites/enemy_spider.png',
+  './assets/sprites/enemy_raptor.png'
 ];
 
 self.addEventListener('install', function (event) {

@@ -167,6 +167,20 @@
       iceShatter: function () {
         tone('triangle', 1500, 620, 0.14, 0.06);
         noiseBurst(0.14, 3800, 0.055);
+      },
+      goalReach: function () {
+        tone('triangle', 523, 659, 0.15, 0.08);
+        setTimeout(function () { tone('triangle', 659, 784, 0.15, 0.08); }, 110);
+        setTimeout(function () { tone('triangle', 784, 1046, 0.26, 0.09); }, 220);
+        setTimeout(function () { tone('sine', 1046, 1318, 0.3, 0.075); }, 340);
+      },
+      groundPound: function () {
+        tone('triangle', 115, 36, 0.34, 0.11);
+        noiseBurst(0.28, 280, 0.09);
+      },
+      webHit: function () {
+        tone('sine', 540, 210, 0.16, 0.065);
+        noiseBurst(0.12, 1600, 0.045);
       }
     };
   }

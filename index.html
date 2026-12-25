@@ -11,14 +11,14 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/icon-180.png" />
   <link rel="icon" type="image/png" href="./assets/icons/icon-192.png" />
   <title>Saber Volt: Jungle War</title>
-  <link rel="stylesheet" href="./styles.css?v=12" />
+  <link rel="stylesheet" href="./styles.css?v=14" />
 </head>
 <body>
   <main class="app-shell">
     <header class="game-header">
       <div class="brand">
         <h1>Saber Volt: Jungle War</h1>
-        <p>Blue Saber-Toothed Tiger with electric wings &amp; 5-gun spread laser turret vs. Mutant Dragons</p>
+        <p>20-Stage Goal-Based Adventure • Blue Saber-Toothed Tiger vs. Dragons, Raptors, Scorpions, Spiders &amp; Titan Apes</p>
       </div>
       <div class="hud-actions">
         <button id="touchToggleBtn" class="btn secondary" type="button">Touch Pad: Off</button>
@@ -30,19 +30,19 @@
     <div id="gameContainer" class="game-container">
       <section class="hud-bar" aria-label="Game status and actions">
         <div class="hud-stats">
-          <span id="stageBadge" class="stat-pill">Stage 1</span>
-          <span id="gunBadge" class="stat-pill">5-Gun: Spread</span>
-          <span id="koBadge" class="stat-pill">KO: 0</span>
-          <span id="scoreBadge" class="stat-pill">Score: 0</span>
+          <span id="stageBadge" class="stat-pill">S1/20</span>
+          <span id="gunBadge" class="stat-pill hud-only-desk">5-Gun: Spread</span>
+          <span id="koBadge" class="stat-pill hud-hide-xs">KO: 0</span>
+          <span id="scoreBadge" class="stat-pill">0</span>
           <div class="meter" aria-label="Hero HP">
-            <span>HP</span>
+            <span class="hud-hide-xs">HP</span>
             <div class="meter-track"><div id="hpFill" class="meter-fill hp" style="width: 100%;"></div></div>
-            <span id="hpText" class="stat-pill">30/30</span>
+            <span id="hpText" class="stat-pill">30</span>
           </div>
           <div class="meter" aria-label="Laser Charge">
-            <span>Laser</span>
+            <span class="hud-hide-xs">L</span>
             <div class="meter-track"><div id="laserFill" class="meter-fill laser" style="width: 100%;"></div></div>
-            <span id="laserText" class="stat-pill">100%</span>
+            <span id="laserText" class="stat-pill hud-only-desk">100%</span>
           </div>
         </div>
         <div class="hud-actions">
@@ -54,9 +54,11 @@
           <button id="ultBtn" class="btn ult desk-only" type="button">⚡ Storm Nova (R)</button>
           <button id="shieldBtn" class="btn shield desk-only" type="button">🛡 Shield (G)</button>
           <button id="freezeBtn" class="btn freeze desk-only" type="button">❄ Freeze (B)</button>
-          <button id="pauseBtn" class="btn secondary pause" type="button">⏸ Pause (P)</button>
-          <button id="resetBtn" class="btn secondary" type="button">Reset</button>
-          <button id="fullscreenBtn" class="btn primary" type="button">⛶ Fullscreen</button>
+          <button id="stagesBtn" class="btn secondary" type="button" title="Stages"><span class="hud-only-desk">🗺 Stages</span><span class="mob-sound-btn">🗺</span></button>
+          <button id="mobSoundBtn" class="btn secondary mob-sound-btn" type="button" title="Toggle Sound">🔇</button>
+          <button id="pauseBtn" class="btn secondary pause" type="button" title="Pause"><span class="hud-only-desk">⏸ Pause (P)</span><span class="mob-sound-btn">⏸</span></button>
+          <button id="resetBtn" class="btn secondary" type="button" title="Reset"><span class="hud-only-desk">Reset</span><span class="mob-sound-btn">↺</span></button>
+          <button id="fullscreenBtn" class="btn primary" type="button" title="Fullscreen"><span class="hud-only-desk">⛶ Fullscreen</span><span class="mob-sound-btn">⛶</span></button>
         </div>
       </section>
 
@@ -89,6 +91,17 @@
             </div>
           </div>
         </div>
+
+        <!-- 20-Stage Map Picker Modal -->
+        <div id="stageModal" class="stage-modal" role="dialog" aria-label="20-Stage Map Picker">
+          <div class="stage-modal-card">
+            <div class="stage-modal-head">
+              <h2>🗺 20-Stage Campaign — Reach the Goal Gate</h2>
+              <button id="closeStagesBtn" class="btn secondary" type="button">✕ Close</button>
+            </div>
+            <div id="stageGrid" class="stage-grid"></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -108,8 +121,8 @@
     </footer>
   </main>
 
-  <script src="./src/audio.js?v=12"></script>
-  <script src="./src/game.js?v=12"></script>
+  <script src="./src/audio.js?v=14"></script>
+  <script src="./src/game.js?v=14"></script>
   <script>
     (function () {
       const stageBadge = document.getElementById('stageBadge');
@@ -128,8 +141,13 @@
       const ultBtn = document.getElementById('ultBtn');
       const shieldBtn = document.getElementById('shieldBtn');
       const freezeBtn = document.getElementById('freezeBtn');
+      const stagesBtn = document.getElementById('stagesBtn');
+      const stageModal = document.getElementById('stageModal');
+      const stageGrid = document.getElementById('stageGrid');
+      const closeStagesBtn = document.getElementById('closeStagesBtn');
       const pauseBtn = document.getElementById('pauseBtn');
       const soundBtn = document.getElementById('soundBtn');
+      const mobSoundBtn = document.getElementById('mobSoundBtn');
       const themeBtn = document.getElementById('themeBtn');
       const touchToggleBtn = document.getElementById('touchToggleBtn');
       const touchOverlay = document.getElementById('touchOverlay');
@@ -179,14 +197,17 @@
           }
           prevMode = state.mode;
 
-          stageBadge.textContent = (state.endless ? 'Endless ' : 'Stage ') + state.stage + ' · W' + state.wave;
+          const isCompact = document.documentElement.classList.contains('touch-ui') || window.innerWidth <= 900;
+          stageBadge.textContent = isCompact
+            ? ((state.endless ? 'E' : 'S') + state.stage + '/' + state.totalStages + '·' + state.distMeters + 'm')
+            : ((state.endless ? 'Endless ' : 'Stage ') + state.stage + '/' + state.totalStages + ' · ' + state.distMeters + 'm');
           gunBadge.textContent = state.gunCount + '-Gun: ' + (state.spreadMode ? 'Spread' : 'Focus');
-          koBadge.textContent = 'KO: ' + state.ko;
-          scoreBadge.textContent = 'Score: ' + state.score;
+          koBadge.textContent = isCompact ? ('KO ' + state.ko) : ('KO: ' + state.ko);
+          scoreBadge.textContent = isCompact ? String(state.score) : ('Score: ' + state.score);
           const hpPct = Math.max(0, Math.min(100, (state.hp / state.maxHp) * 100));
           hpFill.style.width = hpPct + '%';
           hpFill.className = 'meter-fill hp' + (hpPct <= 25 ? ' low' : (hpPct <= 50 ? ' mid' : ''));
-          hpText.textContent = state.hp + '/' + state.maxHp;
+          hpText.textContent = isCompact ? String(state.hp) : (state.hp + '/' + state.maxHp);
           laserFill.style.width = state.laserCharge + '%';
           laserText.textContent = state.laserCharge + '%';
           spreadBtn.textContent = state.gunCount + '-Gun: ' + (state.spreadMode ? 'Spread (T)' : 'Focus (T)');
@@ -206,7 +227,10 @@
           freezeBtn.textContent = state.freezeActive ? ('❄ ' + state.freezeLeft + 's') : (state.freezeReady ? '❄ Freeze (B)' : ('❄ ' + state.freezeCdLeft + 's'));
           pauseBtn.disabled = state.mode !== 'playing' && state.mode !== 'paused';
           pauseBtn.classList.toggle('active', state.paused);
-          pauseBtn.textContent = state.paused ? '▶ Resume (P)' : '⏸ Pause (P)';
+          const pDesk = pauseBtn.querySelector('.hud-only-desk');
+          if (pDesk) pDesk.textContent = state.paused ? '▶ Resume (P)' : '⏸ Pause (P)';
+          const pMob = pauseBtn.querySelector('.mob-sound-btn');
+          if (pMob) pMob.textContent = state.paused ? '▶' : '⏸';
 
           // Sync in-screen touch overlay states & hide cleanly on pause/upgrade/gameover cards
           touchOverlay.classList.toggle('hidden-mode', state.mode !== 'playing');
@@ -239,13 +263,55 @@
       pauseBtn.addEventListener('click', function () { this.blur(); game.togglePause(); canvasEl.focus(); });
       resetBtn.addEventListener('click', function () { this.blur(); game.reset(); canvasEl.focus(); });
 
-      soundBtn.addEventListener('click', function () {
+      function renderStageMap() {
+        const list = game.getStages();
+        stageGrid.innerHTML = '';
+        list.forEach(function (st) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'stage-card' + (st.bossName ? ' boss' : '') + (st.cleared ? ' cleared' : '') + (st.current ? ' current' : '');
+          const badges = (st.bossName ? '👑 ' : '') + (st.cleared ? '✓' : '');
+          btn.innerHTML =
+            '<div class="sc-top"><span>STAGE ' + st.id + '</span><span>' + badges + '</span></div>' +
+            '<div class="sc-name">' + st.name + '</div>' +
+            '<div class="sc-goal">🏁 ' + st.goalName + '</div>' +
+            '<div class="sc-enemies">' + st.enemies.join(' · ') + (st.bossName ? (' • Boss: ' + st.bossName) : '') + '</div>';
+          btn.addEventListener('click', function () {
+            stageModal.classList.remove('open');
+            game.jumpToStage(st.id);
+            canvasEl.focus();
+          });
+          stageGrid.appendChild(btn);
+        });
+      }
+      stagesBtn.addEventListener('click', function () {
         this.blur();
+        if (!stageModal.classList.contains('open')) {
+          game.setPaused(true);
+          renderStageMap();
+          stageModal.classList.add('open');
+        } else {
+          stageModal.classList.remove('open');
+          game.setPaused(false);
+          canvasEl.focus();
+        }
+      });
+      closeStagesBtn.addEventListener('click', function () {
+        this.blur();
+        stageModal.classList.remove('open');
+        game.setPaused(false);
+        canvasEl.focus();
+      });
+
+      function toggleSound() {
         const next = !audio.isEnabled();
         game.setSoundEnabled(next);
         soundBtn.textContent = next ? 'Sound: On' : 'Sound: Off';
+        mobSoundBtn.textContent = next ? '🔊' : '🔇';
         canvasEl.focus();
-      });
+      }
+      soundBtn.addEventListener('click', function () { this.blur(); toggleSound(); });
+      mobSoundBtn.addEventListener('click', function () { this.blur(); toggleSound(); });
 
       themeBtn.addEventListener('click', function () {
         this.blur();
@@ -321,7 +387,11 @@
       function syncFsButton() {
         const active = Boolean(getFsElement());
         document.documentElement.classList.toggle('is-fullscreen', active);
-        fullscreenBtn.textContent = active ? 'Exit Fullscreen' : '⛶ Fullscreen';
+        const label = active ? 'Exit Fullscreen' : '⛶ Fullscreen';
+        const deskSpan = fullscreenBtn.querySelector('.hud-only-desk');
+        if (deskSpan) deskSpan.textContent = label;
+        const mobSpan = fullscreenBtn.querySelector('.mob-sound-btn');
+        if (mobSpan) mobSpan.textContent = active ? '✕' : '⛶';
         setTimeout(function () {
           window.dispatchEvent(new Event('resize'));
           canvasEl.focus();

@@ -262,6 +262,7 @@ body.light-mode button.btn.secondary {
 .game-container {
   flex: 1 1 auto;
   min-height: 0;
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -337,15 +338,186 @@ body.light-mode .controls-bar kbd {
 @media (max-width: 640px) {
   html,
   body {
-    overflow: auto;
+    overflow: hidden;
   }
   .app-shell {
-    height: auto;
-    min-height: 100vh;
+    height: 100vh;
+    height: 100dvh;
+    padding: 0;
+    gap: 0;
   }
-  canvas#gameCanvas {
-    height: 360px;
-    min-height: 360px;
+  .stage-wrap {
+    border-radius: 0;
+    border: none;
+  }
+}
+
+/* Compact overlaid translucent HUD for mobile & touch view (maximizes playable canvas area!) */
+html.touch-ui .game-header {
+  display: none;
+}
+
+html.touch-ui .app-shell {
+  padding: 0;
+  gap: 0;
+}
+
+html.touch-ui .stage-wrap {
+  border-radius: 0;
+  border: none;
+}
+
+html.touch-ui .hud-bar,
+html.touch-ui.is-fullscreen .hud-bar {
+  position: absolute;
+  top: max(6px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  right: 64px;
+  z-index: 12;
+  flex-wrap: nowrap;
+  gap: 6px 10px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: rgba(4, 14, 18, 0.48);
+  border: 1px solid rgba(103, 232, 249, 0.24);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+html.touch-ui .hud-stats {
+  flex-wrap: nowrap;
+  gap: 8px;
+  font-size: 0.74rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+html.touch-ui .hud-bar .hud-actions {
+  flex-wrap: nowrap;
+  gap: 5px;
+  flex: 0 0 auto;
+  pointer-events: auto;
+}
+
+html.touch-ui .hud-bar button.btn {
+  padding: 4px 7px;
+  font-size: 0.72rem;
+  border-radius: 7px;
+}
+
+html.touch-ui .meter {
+  gap: 4px;
+  font-size: 0.7rem;
+}
+
+html.touch-ui .meter-track {
+  width: 50px;
+  height: 7px;
+}
+
+html.touch-ui .hud-only-desk,
+html.touch-ui #pauseBtn {
+  display: none;
+}
+
+html.touch-ui .touch-btn.t-pause {
+  top: max(6px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+}
+
+.mob-sound-btn {
+  display: none;
+}
+
+html.touch-ui .mob-sound-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 900px) {
+  .game-header {
+    display: none;
+  }
+  .app-shell {
+    padding: 0;
+    gap: 0;
+  }
+  .stage-wrap {
+    border-radius: 0;
+    border: none;
+  }
+  .hud-bar {
+    position: absolute;
+    top: max(6px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    right: 60px;
+    z-index: 12;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 4px 7px;
+    border-radius: 10px;
+    background: rgba(4, 14, 18, 0.48);
+    border: 1px solid rgba(103, 232, 249, 0.24);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    pointer-events: none;
+  }
+  html:not(.touch-ui) .hud-bar {
+    right: max(8px, env(safe-area-inset-right));
+  }
+  .hud-bar .hud-actions {
+    flex-wrap: nowrap;
+    gap: 4px;
+    flex: 0 0 auto;
+    pointer-events: auto;
+  }
+  .hud-bar button.btn {
+    padding: 4px 6px;
+    font-size: 0.7rem;
+  }
+  .hud-stats {
+    flex-wrap: nowrap;
+    gap: 7px;
+    font-size: 0.72rem;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .meter {
+    gap: 3px;
+    font-size: 0.68rem;
+  }
+  .meter-track {
+    width: 42px;
+    height: 6px;
+  }
+  .hud-only-desk,
+  .controls-bar {
+    display: none;
+  }
+  .mob-sound-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 560px) {
+  .hud-hide-xs {
+    display: none;
+  }
+  .meter-track {
+    width: 34px;
+  }
+  .hud-bar {
+    gap: 4px;
+    padding: 3px 6px;
+    right: 54px;
+  }
+  .hud-stats {
+    gap: 5px;
+    font-size: 0.68rem;
   }
 }
 
@@ -520,4 +692,128 @@ html.touch-ui .controls-bar {
   .touch-btn.t-pause { width: 42px; height: 42px; top: 10px; right: 10px; }
   .touch-dpad, .touch-row { gap: 7px; }
   .touch-overlay { padding: 8px 10px max(10px, env(safe-area-inset-bottom)); }
+}
+
+/* 20-Stage Map Picker Modal */
+.stage-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(2, 8, 12, 0.84);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.stage-modal.open {
+  display: flex;
+}
+
+.stage-modal-card {
+  width: min(880px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(7, 22, 26, 0.96);
+  border: 1.5px solid rgba(103, 232, 249, 0.55);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+.stage-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.stage-modal-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #fde047;
+}
+
+.stage-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.stage-card {
+  appearance: none;
+  text-align: left;
+  padding: 8px 9px;
+  border-radius: 10px;
+  border: 1.2px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 32, 38, 0.86);
+  color: #f8fafc;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: transform 80ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.stage-card:hover {
+  border-color: #67e8f9;
+  background: rgba(14, 58, 70, 0.92);
+  transform: translateY(-1px);
+}
+
+.stage-card.boss {
+  border-color: rgba(251, 191, 36, 0.68);
+  background: rgba(44, 24, 18, 0.88);
+}
+
+.stage-card.cleared {
+  border-color: rgba(74, 222, 128, 0.65);
+}
+
+.stage-card.current {
+  border-color: #38bdf8;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+}
+
+.stage-card .sc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #67e8f9;
+}
+
+.stage-card.boss .sc-top {
+  color: #fde047;
+}
+
+.stage-card .sc-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.stage-card .sc-goal {
+  font-size: 0.72rem;
+  color: #a7f3d0;
+}
+
+.stage-card .sc-enemies {
+  font-size: 0.66rem;
+  color: #cbd5e1;
+  opacity: 0.9;
+}
+
+@media (max-width: 720px) {
+  .stage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

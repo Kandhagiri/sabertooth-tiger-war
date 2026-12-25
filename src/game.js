@@ -11,17 +11,24 @@
     let groundY = H - 46;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    // Load photorealistic transparent PNG sprites & stage rainforest plates
+    // Load photorealistic transparent PNG sprites & 6 biome plates
     const spriteUrls = Object.assign({
       bg: 'assets/sprites/jungle_bg.jpg',
       bg2: 'assets/sprites/jungle_bg_2.jpg',
       bg3: 'assets/sprites/jungle_bg_3.jpg',
+      bg4: 'assets/sprites/bg_swamp.jpg',
+      bg5: 'assets/sprites/bg_glacier.jpg',
+      bg6: 'assets/sprites/bg_canyon.jpg',
       hero: 'assets/sprites/hero_tiger.png',
       stalker: 'assets/sprites/dragon_stalker.png',
       wyvern: 'assets/sprites/dragon_wyvern.png',
       phantom: 'assets/sprites/dragon_phantom.png',
       brute: 'assets/sprites/dragon_brute.png',
-      boss: 'assets/sprites/dragon_boss.png'
+      boss: 'assets/sprites/dragon_boss.png',
+      scorpion: 'assets/sprites/enemy_scorpion.png',
+      gorilla: 'assets/sprites/enemy_gorilla.png',
+      spider: 'assets/sprites/enemy_spider.png',
+      raptor: 'assets/sprites/enemy_raptor.png'
     }, options.sprites || {});
 
     const sprites = {};
@@ -72,14 +79,37 @@
     applyTheme(isLight);
 
     const STAGES = [
-      { name: 'Emerald Canopy Front', bossName: 'Venomclaw Rex', bossTint: 'rgba(132, 204, 22, 0.28)', bossColor: '#84cc16' },
-      { name: 'Ancient Temple Ruins', bossName: 'Twinfang Hydra-Drake', bossTint: 'rgba(168, 85, 247, 0.30)', bossColor: '#c084fc' },
-      { name: 'Mutagen Volcano Clearing', bossName: 'Apex Dreadwing', bossTint: 'rgba(249, 115, 22, 0.34)', bossColor: '#f97316' }
+      { id: 1, name: 'Emerald Canopy Front', goalName: 'Sunlit Shrine', bgKey: 'bg', platformStyle: 'log', tint: null, mist: 'rgba(120, 180, 165, 0.11)', particleCol: 'rgba(224, 242, 185,', hazard: 'spores', length: 2200, enemies: ['stalker', 'raptor'], maxActive: 5, spawnRate: 1.05 },
+      { id: 2, name: 'Raptor Hunting Grounds', goalName: 'Cliff Watchtower', bgKey: 'bg', platformStyle: 'log', tint: 'rgba(217, 155, 42, 0.11)', mist: 'rgba(205, 195, 145, 0.11)', particleCol: 'rgba(253, 230, 138,', hazard: 'spores', length: 2500, enemies: ['raptor', 'stalker', 'wyvern'], maxActive: 6, spawnRate: 0.96 },
+      { id: 3, name: 'Venom Marsh Crossing', goalName: 'Mossy Warp Arch', bgKey: 'bg4', platformStyle: 'plank', tint: 'rgba(20, 52, 42, 0.12)', mist: 'rgba(84, 195, 165, 0.13)', particleCol: 'rgba(110, 231, 183,', hazard: 'spores', length: 2700, enemies: ['scorpion', 'wyvern', 'stalker'], maxActive: 6, spawnRate: 0.94 },
+      { id: 4, name: 'Spider Canopy Trail', goalName: 'Silk Spire Gate', bgKey: 'bg', platformStyle: 'log', tint: 'rgba(30, 16, 48, 0.22)', mist: 'rgba(145, 125, 185, 0.11)', particleCol: 'rgba(216, 180, 254,', hazard: 'spores', length: 2900, enemies: ['spider', 'raptor', 'scorpion'], maxActive: 6, spawnRate: 0.9 },
+      { id: 5, name: 'Sunken Temple Gates', goalName: 'Relic Monolith', bgKey: 'bg2', platformStyle: 'stone', tint: 'rgba(20, 28, 52, 0.16)', mist: 'rgba(130, 185, 215, 0.12)', particleCol: 'rgba(103, 232, 249,', hazard: 'fireflies', length: 3000, enemies: ['phantom', 'brute', 'scorpion'], maxActive: 7, spawnRate: 0.9, boss: { kind: 'rex', spriteKey: 'boss', name: 'Venomclaw Rex', hp: 58, tint: 'rgba(132, 204, 22, 0.30)', color: '#84cc16' } },
+      { id: 6, name: 'Titan Ape Valley', goalName: 'Stone Totem Gate', bgKey: 'bg', platformStyle: 'log', tint: 'rgba(14, 52, 56, 0.18)', mist: 'rgba(110, 195, 190, 0.12)', particleCol: 'rgba(125, 211, 252,', hazard: 'fireflies', length: 3100, enemies: ['gorilla', 'raptor', 'spider'], maxActive: 6, spawnRate: 0.95 },
+      { id: 7, name: 'Frostfang Ravine', goalName: 'Glacial Beacon', bgKey: 'bg5', platformStyle: 'ice', tint: 'rgba(14, 42, 74, 0.14)', mist: 'rgba(186, 230, 253, 0.14)', particleCol: 'rgba(224, 242, 254,', hazard: 'snow', length: 3200, enemies: ['raptor', 'brute', 'wyvern'], maxActive: 7, spawnRate: 0.88 },
+      { id: 8, name: 'Phantom Fog Hollow', goalName: 'Ghost Lantern Gate', bgKey: 'bg4', platformStyle: 'plank', tint: 'rgba(48, 22, 72, 0.20)', mist: 'rgba(168, 130, 225, 0.14)', particleCol: 'rgba(192, 132, 252,', hazard: 'spores', length: 3300, enemies: ['phantom', 'spider', 'scorpion'], maxActive: 7, spawnRate: 0.86 },
+      { id: 9, name: 'Red-Rock Badlands', goalName: 'Canyon Sun Gate', bgKey: 'bg6', platformStyle: 'sandstone', tint: 'rgba(120, 52, 18, 0.10)', mist: 'rgba(235, 175, 115, 0.12)', particleCol: 'rgba(253, 186, 116,', hazard: 'sandstorm', length: 3400, enemies: ['scorpion', 'gorilla', 'wyvern'], maxActive: 7, spawnRate: 0.86 },
+      { id: 10, name: 'Frozen Citadel Bridge', goalName: 'Frost Crown Portal', bgKey: 'bg5', platformStyle: 'ice', tint: 'rgba(12, 48, 86, 0.18)', mist: 'rgba(165, 243, 252, 0.15)', particleCol: 'rgba(186, 230, 253,', hazard: 'blizzard', length: 3500, enemies: ['gorilla', 'phantom', 'brute'], maxActive: 7, spawnRate: 0.86, boss: { kind: 'titan', spriteKey: 'gorilla', name: 'Frostback Titan', hp: 82, tint: 'rgba(56, 189, 248, 0.34)', color: '#38bdf8' } },
+      { id: 11, name: 'Monsoon Jungle Ridge', goalName: 'Storm Relay Tower', bgKey: 'bg', platformStyle: 'log', tint: 'rgba(10, 28, 56, 0.26)', mist: 'rgba(120, 165, 210, 0.14)', particleCol: 'rgba(147, 197, 253,', hazard: 'storm', length: 3600, enemies: ['wyvern', 'raptor', 'phantom'], maxActive: 8, spawnRate: 0.82 },
+      { id: 12, name: 'Obsidian Crater Path', goalName: 'Magma Bridge Gate', bgKey: 'bg3', platformStyle: 'obsidian', tint: 'rgba(48, 16, 8, 0.16)', mist: 'rgba(215, 130, 88, 0.12)', particleCol: 'rgba(251, 146, 60,', hazard: 'meteors', length: 3700, enemies: ['brute', 'scorpion', 'stalker'], maxActive: 8, spawnRate: 0.82 },
+      { id: 13, name: 'Ancient Idol Courtyard', goalName: 'Emerald Altar', bgKey: 'bg2', platformStyle: 'stone', tint: 'rgba(102, 62, 16, 0.16)', mist: 'rgba(215, 188, 122, 0.12)', particleCol: 'rgba(252, 211, 77,', hazard: 'fireflies', length: 3800, enemies: ['gorilla', 'spider', 'phantom'], maxActive: 8, spawnRate: 0.80 },
+      { id: 14, name: 'Acid Bog Labyrinth', goalName: 'Quarantine Portal', bgKey: 'bg4', platformStyle: 'plank', tint: 'rgba(34, 62, 14, 0.20)', mist: 'rgba(132, 204, 22, 0.13)', particleCol: 'rgba(163, 230, 53,', hazard: 'acidRain', length: 3900, enemies: ['wyvern', 'scorpion', 'phantom'], maxActive: 8, spawnRate: 0.78 },
+      { id: 15, name: 'Scorched Mesa Fortress', goalName: 'Warlord Spire', bgKey: 'bg6', platformStyle: 'sandstone', tint: 'rgba(108, 22, 18, 0.18)', mist: 'rgba(230, 120, 92, 0.13)', particleCol: 'rgba(248, 113, 113,', hazard: 'sandstorm', length: 4000, enemies: ['gorilla', 'scorpion', 'brute', 'raptor'], maxActive: 9, spawnRate: 0.76, boss: { kind: 'hydra', spriteKey: 'boss', name: 'Twinfang Hydra-Drake', hp: 108, tint: 'rgba(168, 85, 247, 0.34)', color: '#c084fc' } },
+      { id: 16, name: 'Glacial Abyss Pass', goalName: 'Ice Vault Door', bgKey: 'bg5', platformStyle: 'ice', tint: 'rgba(8, 18, 48, 0.28)', mist: 'rgba(145, 205, 245, 0.14)', particleCol: 'rgba(224, 242, 254,', hazard: 'blizzard', length: 4100, enemies: ['spider', 'phantom', 'gorilla'], maxActive: 9, spawnRate: 0.75 },
+      { id: 17, name: 'Cursed Temple Sanctum', goalName: 'Shadow Obelisk', bgKey: 'bg2', platformStyle: 'stone', tint: 'rgba(68, 14, 28, 0.24)', mist: 'rgba(180, 92, 112, 0.13)', particleCol: 'rgba(251, 113, 133,', hazard: 'storm', length: 4200, enemies: ['phantom', 'raptor', 'brute', 'spider'], maxActive: 9, spawnRate: 0.73 },
+      { id: 18, name: 'Boiling Venom Caldera', goalName: 'Sulfur Rift Gate', bgKey: 'bg3', platformStyle: 'obsidian', tint: 'rgba(42, 58, 12, 0.18)', mist: 'rgba(180, 195, 72, 0.13)', particleCol: 'rgba(190, 242, 100,', hazard: 'meteors', length: 4300, enemies: ['scorpion', 'wyvern', 'phantom', 'gorilla'], maxActive: 9, spawnRate: 0.71 },
+      { id: 19, name: 'Canyon of Extinction', goalName: 'Extinction Arch', bgKey: 'bg6', platformStyle: 'sandstone', tint: 'rgba(44, 18, 46, 0.22)', mist: 'rgba(205, 132, 145, 0.13)', particleCol: 'rgba(253, 186, 116,', hazard: 'sandstorm', length: 4500, enemies: ['raptor', 'spider', 'scorpion', 'gorilla', 'brute', 'wyvern', 'phantom'], maxActive: 10, spawnRate: 0.68 },
+      { id: 20, name: 'Apex Volcano Sanctum', goalName: 'Crown of the Wilds', bgKey: 'bg3', platformStyle: 'obsidian', tint: 'rgba(72, 16, 8, 0.24)', mist: 'rgba(249, 115, 22, 0.14)', particleCol: 'rgba(253, 186, 116,', hazard: 'meteors', length: 4600, enemies: ['brute', 'gorilla', 'phantom', 'scorpion', 'spider', 'wyvern'], maxActive: 10, spawnRate: 0.65, boss: { kind: 'dreadwing', spriteKey: 'boss', name: 'Apex Dreadwing', hp: 140, tint: 'rgba(249, 115, 22, 0.38)', color: '#f97316' } }
     ];
+
+    const CREATURE_LABELS = {
+      stalker: 'Stalker', raptor: 'Raptor', scorpion: 'Scorpion',
+      spider: 'Spider', wyvern: 'Wyvern', brute: 'Spike-Dragon',
+      phantom: 'Phantom', gorilla: 'Titan Ape'
+    };
 
     const UPGRADE_POOL = [
       { id: 'spread', title: '7-Gun Mega Spread', desc: 'Expands your 5-gun laser array to 7 barrels', tag: 'SPREAD' },
-      { id: 'pierce', title: 'Piercing Spread Bolts', desc: 'Laser bolts pierce through +1 extra dragon', tag: 'PIERCE' },
+      { id: 'pierce', title: 'Piercing Spread Bolts', desc: 'Laser bolts pierce through +1 extra enemy', tag: 'PIERCE' },
       { id: 'beam', title: 'Supercharged Beam', desc: '+45% 5-beam fan power & faster charge', tag: 'BEAM' },
       { id: 'wings', title: 'High-Voltage Wings', desc: 'Wider Wing Burst & faster cooldown', tag: 'WINGS' },
       { id: 'fangs', title: 'Titanium Saber Fangs', desc: 'Stronger Scratch/Pounce + charge', tag: 'FANGS' },
@@ -87,15 +117,24 @@
       { id: 'rapid', title: 'Overclocked Core', desc: '+35% 5-gun turret fire rate', tag: 'CORE' }
     ];
 
+    const clearedStages = new Set();
+    try {
+      const saved = JSON.parse(localStorage.getItem('saberVoltClearedStages') || '[]');
+      if (Array.isArray(saved)) saved.forEach(function (n) { clearedStages.add(Number(n)); });
+    } catch (_) {}
+
     // Game state
     let mode = 'playing';
     let endless = false;
     let stage = 1;
-    let stageWave = 1;
-    let waveSpawnLeft = 0;
-    let waveSpawnsDone = 0;
+    let cameraX = 0;
+    let stageLength = 2200;
+    let goalWorldX = 2200;
     let spawnCd = 0.7;
+    let spawnCount = 0;
+    let hazardCd = 3.0;
     let bossSpawned = false;
+    let bossDefeated = false;
     let bannerText = '';
     let bannerTimer = 0;
     let score = 0;
@@ -110,6 +149,13 @@
     let userActed = false;
     let spreadMode = true;
     let nextDragonId = 1;
+
+    function currentStageMeta() {
+      return STAGES[(Math.max(1, stage) - 1) % STAGES.length];
+    }
+    function heroWorldX() {
+      return cameraX + hero.x;
+    }
 
     const upgrades = { spread: false, pierce: 0, beam: 0, wings: 0, fangs: 0, rapid: 0 };
     let upgradeChoices = [];
@@ -152,6 +198,7 @@
       wingFlash: 0,
       poisonTimer: 0,
       poisonTickCd: 0,
+      slowTimer: 0,
       bloodFlash: 0,
       stride: 0,
       wingPhase: 0
@@ -162,6 +209,7 @@
     let projectiles = [];
     let acidPools = [];
     let poisonClouds = [];
+    let hazards = [];
     let enemyProjectiles = [];
     let drops = [];
     let particles = [];
@@ -187,8 +235,28 @@
     function dragonSize(d) {
       const s = Math.max(0.76, Math.min(1.42, H / 520));
       if (d.isBoss) {
+        if (d.spriteKey === 'gorilla') {
+          const w = Math.round(238 * s);
+          return { w: w, h: Math.round(w * (377 / 400)) };
+        }
         const w = Math.round(252 * s);
         return { w: w, h: Math.round(w * (404 / 520)) };
+      }
+      if (d.kind === 'gorilla') {
+        const w = Math.round(158 * s);
+        return { w: w, h: Math.round(w * (377 / 400)) };
+      }
+      if (d.kind === 'scorpion') {
+        const w = Math.round(142 * s);
+        return { w: w, h: Math.round(w * (216 / 360)) };
+      }
+      if (d.kind === 'spider') {
+        const w = Math.round(138 * s);
+        return { w: w, h: Math.round(w * (187 / 350)) };
+      }
+      if (d.kind === 'raptor') {
+        const w = Math.round(146 * s);
+        return { w: w, h: Math.round(w * (151 / 350)) };
       }
       if (d.kind === 'brute') {
         const w = Math.round(162 * s);
@@ -412,12 +480,18 @@
     }
 
     function pushHud() {
-      const meta = STAGES[Math.min(stage - 1, STAGES.length - 1)];
+      const meta = currentStageMeta();
       const boss = dragons.find(function (d) { return d.isBoss; });
+      const dist = Math.max(0, Math.round((goalWorldX - heroWorldX()) / 12));
+      const pct = Math.max(0, Math.min(100, Math.round((heroWorldX() / Math.max(1, goalWorldX)) * 100)));
       onHudUpdate({
         mode: mode, paused: mode === 'paused',
-        stage: stage, stageName: endless ? 'Endless Mutant War' : meta.name,
-        wave: stageWave, score: score, ko: koCount, hp: hero.hp, maxHp: hero.maxHp,
+        stage: stage, totalStages: STAGES.length,
+        stageName: endless ? ('Endless ' + stage + ': ' + meta.name) : meta.name,
+        goalName: meta.goalName,
+        goalPct: pct,
+        distMeters: dist,
+        score: score, ko: koCount, hp: hero.hp, maxHp: hero.maxHp,
         laserCharge: Math.round(hero.laserCharge),
         beamReady: hero.laserCharge >= 35 && hero.beamActive <= 0,
         beamActive: hero.beamActive > 0,
@@ -436,25 +510,58 @@
         spreadMode: spreadMode,
         gunCount: getGunCount(),
         poisoned: hero.poisonTimer > 0,
+        slowed: hero.slowTimer > 0,
         endless: endless,
         bossName: boss ? boss.name : null
       });
     }
 
     function startStageWave() {
+      const meta = currentStageMeta();
+      cameraX = 0;
+      scrollX = 0;
+      stageLength = endless ? (meta.length + Math.min(1800, Math.max(0, stage - STAGES.length) * 180)) : meta.length;
+      goalWorldX = stageLength;
       bossSpawned = false;
-      stageWave = 1;
-      waveSpawnsDone = 0;
-      waveSpawnLeft = endless ? 14 : (10 + stage * 2);
-      spawnCd = 0.42;
-      const meta = STAGES[Math.min(stage - 1, STAGES.length - 1)];
-      showBanner(endless ? 'Endless Mutant War!' : ('Stage ' + stage + ': ' + meta.name), 2.2);
+      bossDefeated = false;
+      spawnCount = 0;
+      spawnCd = 0.55;
+      hazardCd = 2.6;
+      hazards = [];
+      hero.x = Math.min(220, Math.max(120, W * 0.22));
+      hero.y = groundY - 24;
+      hero.vx = 0; hero.vy = 0; hero.facing = 1; hero.grounded = true; hero.jumpsLeft = 2;
+      hero.slowTimer = 0;
+      buildLayout();
+      showBanner('Stage ' + stage + '/' + STAGES.length + ': ' + meta.name + ' → ' + meta.goalName, 2.7);
+    }
+
+    function jumpToStage(stageNum) {
+      const n = Math.max(1, Math.min(STAGES.length, Math.floor(Number(stageNum) || 1)));
+      endless = false;
+      mode = 'playing';
+      stage = n;
+      hero.hp = hero.maxHp;
+      hero.invuln = 0.8; hero.laserCharge = 100; hero.ultCharge = 100; hero.ultFlash = 0;
+      hero.shieldTimer = 0; hero.shieldCd = 0; hero.shieldBlockFlash = 0;
+      hero.freezeTimer = 0; hero.freezeCd = 0;
+      hero.fireCd = 0; hero.turretRecoil = 0; hero.muzzleFlash = 0;
+      hero.beamActive = 0; hero.pounceCd = 0; hero.pounceTime = 0;
+      hero.scratchCd = 0; hero.scratchTime = 0;
+      hero.wingCd = 0; hero.wingFlash = 0;
+      hero.poisonTimer = 0; hero.poisonTickCd = 0; hero.slowTimer = 0; hero.bloodFlash = 0;
+      vInput.move = 0; vInput.jumpHeld = false; vInput.fireHeld = false;
+      dragons = []; projectiles = []; acidPools = []; poisonClouds = []; enemyProjectiles = [];
+      drops = []; particles = []; bloodSplashes = []; bolts = []; shockwaves = []; floats = []; hazards = [];
+      lastTs = performance.now();
+      startStageWave();
+      pushHud();
     }
 
     function resetGame(keepEndless) {
       endless = Boolean(keepEndless);
       mode = 'playing';
-      stage = endless ? 4 : 1;
+      stage = endless ? 21 : 1;
       if (!endless) {
         score = 0; koCount = 0;
         upgrades.spread = false; upgrades.pierce = 0; upgrades.beam = 0; upgrades.wings = 0; upgrades.fangs = 0; upgrades.rapid = 0;
@@ -462,9 +569,6 @@
         spreadMode = true;
       }
       hero.hp = hero.maxHp;
-      hero.x = Math.min(260, Math.max(150, W * 0.30));
-      hero.y = groundY - 24;
-      hero.vx = 0; hero.vy = 0; hero.facing = 1; hero.grounded = true; hero.jumpsLeft = 2;
       hero.invuln = 0.8; hero.laserCharge = 100; hero.ultCharge = 100; hero.ultFlash = 0;
       hero.shieldTimer = 0; hero.shieldCd = 0; hero.shieldBlockFlash = 0;
       hero.freezeTimer = 0; hero.freezeCd = 0;
@@ -473,9 +577,9 @@
       hero.beamActive = 0; hero.pounceCd = 0; hero.pounceTime = 0;
       hero.scratchCd = 0; hero.scratchTime = 0;
       hero.wingCd = 0; hero.wingFlash = 0;
-      hero.poisonTimer = 0; hero.poisonTickCd = 0; hero.bloodFlash = 0;
+      hero.poisonTimer = 0; hero.poisonTickCd = 0; hero.slowTimer = 0; hero.bloodFlash = 0;
       dragons = []; projectiles = []; acidPools = []; poisonClouds = []; enemyProjectiles = [];
-      drops = []; particles = []; bloodSplashes = []; bolts = []; shockwaves = []; floats = [];
+      drops = []; particles = []; bloodSplashes = []; bolts = []; shockwaves = []; floats = []; hazards = [];
       lastTs = performance.now();
       startStageWave();
       pushHud();
@@ -681,8 +785,8 @@
       hero.grounded = false;
       spawnDust(hero.x, groundY + 2, 12, 0);
 
-      if (hero.poisonTimer > 0) {
-        hero.poisonTimer = 0; hero.poisonTickCd = 0;
+      if (hero.poisonTimer > 0 || hero.slowTimer > 0) {
+        hero.poisonTimer = 0; hero.poisonTickCd = 0; hero.slowTimer = 0;
         spawnSparks(hero.x, hero.y - 12, 16, '#4ade80', 190);
         floats.push({ x: hero.x, y: hero.y - 52, text: 'CURED!', color: '#4ade80', life: 0.95, maxLife: 0.95 });
         if (audio) audio.poisonCure();
@@ -741,13 +845,14 @@
         floats.push({ x: hero.x, y: hero.y - 58, text: 'CURED!', color: '#4ade80', life: 0.95, maxLife: 0.95 });
       }
 
-      // Vaporize all enemy projectiles, acid puddles, and poison clouds across the jungle!
+      // Vaporize all enemy projectiles, acid puddles, poison clouds & environmental hazards!
       for (const ep of enemyProjectiles) spawnSparks(ep.x, ep.y, 7, '#67e8f9', 190);
       for (const ap of acidPools) spawnSparks(ap.x, groundY - 4, 8, '#fde047', 170);
       for (const pc of poisonClouds) spawnSparks(pc.x, pc.y, 10, '#67e8f9', 180);
       enemyProjectiles = [];
       acidPools = [];
       poisonClouds = [];
+      hazards = [];
 
       // Full-screen expanding shockwave rings
       const fullR = Math.hypot(W, H);
@@ -797,6 +902,7 @@
       hero.shieldBlockFlash = 0.25;
       hero.poisonTimer = 0;
       hero.poisonTickCd = 0;
+      hero.slowTimer = 0;
       shockwaves.push({ x: hero.x, y: hero.y - 16, r: 18, maxR: 145, life: 0.34, maxLife: 0.34 });
       // Gently push very close non-boss dragons back so you can break free cleanly!
       for (const d of dragons) {
@@ -861,26 +967,27 @@
     function defeatDragon(d, idx, fromUlt) {
       dragons.splice(idx, 1);
       koCount += 1;
-      score += d.isBoss ? 500 : (d.kind === 'phantom' ? 75 : (d.kind === 'brute' ? 65 : (d.kind === 'wyvern' ? 50 : 30)));
+      const ptsMap = { stalker: 30, raptor: 40, spider: 45, wyvern: 50, scorpion: 55, brute: 65, phantom: 75, gorilla: 85 };
+      score += d.isBoss ? 500 : (ptsMap[d.kind] || 35);
       hero.laserCharge = Math.min(100, hero.laserCharge + (d.isBoss ? 50 : 12));
       if (!fromUlt) {
         hero.ultCharge = Math.min(100, hero.ultCharge + (d.isBoss ? 40 : 14));
       }
-      if (d.kind === 'phantom') {
-        poisonClouds.push({ x: d.x, y: Math.min(d.y, groundY - 22), r: 46, life: 2.6, maxLife: 2.6 });
+      if (d.kind === 'phantom' || d.kind === 'scorpion') {
+        poisonClouds.push({ x: d.x, y: Math.min(d.y, groundY - 22), r: d.kind === 'phantom' ? 46 : 34, life: d.kind === 'phantom' ? 2.6 : 1.9, maxLife: d.kind === 'phantom' ? 2.6 : 1.9 });
       }
       spawnDust(d.x, Math.min(d.y + 10, groundY + 2), d.isBoss ? 24 : 10, 0);
       if (d.frozen) {
         spawnSparks(d.x, d.y, d.isBoss ? 44 : 20, '#e0f2fe', d.isBoss ? 290 : 230, 210);
         if (audio) audio.iceShatter();
       }
-      spawnSparks(d.x, d.y, d.isBoss ? 50 : 20, '#84cc16', d.isBoss ? 300 : 220, 180);
+      spawnSparks(d.x, d.y, d.isBoss ? 50 : 20, d.kind === 'spider' ? '#ef4444' : (d.kind === 'gorilla' ? '#fbbf24' : '#84cc16'), d.isBoss ? 300 : 220, 180);
       spawnSparks(d.x, d.y, d.isBoss ? 34 : 12, '#67e8f9', 240);
       floats.push({
         x: d.x, y: d.y - d.r - 14,
-        text: d.isBoss ? 'BOSS DEFEATED!' : '+KO',
+        text: d.isBoss ? 'GUARDIAN DEFEATED!' : '+KO',
         color: d.isBoss ? '#fde047' : '#a3e635',
-        life: d.isBoss ? 1.3 : 0.7, maxLife: d.isBoss ? 1.3 : 0.7
+        life: d.isBoss ? 1.4 : 0.7, maxLife: d.isBoss ? 1.4 : 0.7
       });
       if (audio) { if (d.isBoss) audio.victory(); else audio.dragonKo(); }
       if (d.isBoss || Math.random() < 0.42) {
@@ -892,15 +999,36 @@
       if (d.isBoss) {
         hitStop = 0.06;
         shakeTime = 0.42; shakeMag = 9;
-        if (!endless && stage < STAGES.length) {
-          mode = 'upgrade';
-          const avail = UPGRADE_POOL.filter(function (u) { return !(u.id === 'spread' && upgrades.spread); });
-          upgradeChoices = avail.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3);
-        } else if (!endless && stage >= STAGES.length) {
-          mode = 'victory';
-        } else {
-          stage += 1; startStageWave();
-        }
+        bossDefeated = true;
+        const meta = currentStageMeta();
+        const gx = goalWorldX - cameraX;
+        spawnSparks(gx, groundY - 84, 38, '#4ade80', 250);
+        spawnSparks(gx, groundY - 84, 24, '#67e8f9', 220);
+        showBanner('GATE UNLOCKED! ENTER ' + meta.goalName.toUpperCase() + '!', 3.2);
+      }
+      pushHud();
+    }
+
+    function completeStage() {
+      const meta = currentStageMeta();
+      clearedStages.add(stage);
+      try { localStorage.setItem('saberVoltClearedStages', JSON.stringify(Array.from(clearedStages))); } catch (_) {}
+      score += 250 + stage * 50;
+      const gx = goalWorldX - cameraX;
+      spawnSparks(gx, groundY - 76, 40, '#fde047', 260);
+      spawnSparks(gx, groundY - 76, 30, '#67e8f9', 230);
+      if (audio) audio.goalReach();
+      hitStop = 0.05;
+      if (!endless && stage < STAGES.length) {
+        mode = 'upgrade';
+        const avail = UPGRADE_POOL.filter(function (u) { return !(u.id === 'spread' && upgrades.spread); });
+        upgradeChoices = avail.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3);
+      } else if (!endless && stage >= STAGES.length) {
+        mode = 'victory';
+      } else {
+        stage += 1;
+        dragons = []; enemyProjectiles = []; acidPools = []; poisonClouds = []; hazards = [];
+        startStageWave();
       }
       pushHud();
     }
@@ -921,76 +1049,106 @@
       hero.freezeCd = 0;
       if (audio) audio.upgrade();
       stage += 1; mode = 'playing';
-      dragons = []; enemyProjectiles = []; acidPools = []; poisonClouds = [];
+      dragons = []; enemyProjectiles = []; acidPools = []; poisonClouds = []; hazards = [];
       startStageWave(); pushHud();
     }
 
     function spawnDragon() {
-      waveSpawnsDone++;
-      const fromRight = Math.random() < 0.85;
+      spawnCount++;
+      const meta = currentStageMeta();
+      const pool = meta.enemies || ['stalker'];
+      const kind = pool[Math.floor(Math.random() * pool.length)];
+      const fromRight = Math.random() < 0.86;
       const sx = fromRight ? W + 46 : -46;
-      const hpScale = endless ? (1 + (stage - 3) * 0.25) : (1 + (stage - 1) * 0.18);
-      const forcePhantom = stage === 1 && stageWave === 1 && waveSpawnsDone === 2 && !dragons.some(function (d) { return d.kind === 'phantom'; });
-      const phantomChance = 0.26, bruteChance = stage >= 2 ? 0.28 : 0.12;
-      const roll = Math.random();
+      const hpScale = 1 + (stage - 1) * 0.08 + (endless ? (stage - STAGES.length) * 0.14 : 0);
 
-      if (forcePhantom || roll < phantomChance) {
+      if (kind === 'phantom') {
         const py = groundY - 62 - Math.random() * 52;
         dragons.push({
           id: nextDragonId++, kind: 'phantom', x: W + 42, y: py, baseY: py, r: 28,
-          hp: Math.round(4.5 * hpScale), maxHp: Math.round(4.5 * hpScale), sp: 112 + stage * 7,
+          hp: Math.round(4.5 * hpScale), maxHp: Math.round(4.5 * hpScale), sp: 112 + Math.min(80, stage * 4),
           phase: Math.random() * 6, cloakState: 'visible', stateTimer: 0.9, cloakAlpha: 1,
           revealTimer: 0, beamAngle: Math.PI, beamDmgCd: 0, beamCloudSpawned: false,
           hitFlash: 0, knockdownTimer: 0, facing: -1
         });
-      } else if (roll < phantomChance + bruteChance) {
+      } else if (kind === 'scorpion') {
+        dragons.push({
+          id: nextDragonId++, kind: 'scorpion', x: sx, y: groundY - 24, r: 29,
+          hp: Math.round(5.0 * hpScale), maxHp: Math.round(5.0 * hpScale), sp: 96 + Math.min(60, stage * 3),
+          phase: Math.random() * 6, attackCd: 1.8 + Math.random() * 0.8, telegraph: 0,
+          hitFlash: 0, knockdownTimer: 0, facing: fromRight ? -1 : 1
+        });
+      } else if (kind === 'gorilla') {
+        dragons.push({
+          id: nextDragonId++, kind: 'gorilla', x: sx, y: groundY - 46, r: 40,
+          hp: Math.round(9.5 * hpScale), maxHp: Math.round(9.5 * hpScale), sp: 74 + Math.min(48, stage * 2.5),
+          phase: Math.random() * 6, attackCd: 2.0 + Math.random() * 0.9, telegraph: 0,
+          hitFlash: 0, knockdownTimer: 0, facing: fromRight ? -1 : 1
+        });
+      } else if (kind === 'spider') {
+        const dropX = Math.max(W * 0.48, Math.min(W - 56, W * (0.52 + Math.random() * 0.40)));
+        dragons.push({
+          id: nextDragonId++, kind: 'spider', x: dropX, y: -32, silkY: groundY - 26, r: 26,
+          hp: Math.round(4.0 * hpScale), maxHp: Math.round(4.0 * hpScale), sp: 118 + Math.min(65, stage * 3),
+          phase: Math.random() * 6, attackCd: 1.6 + Math.random() * 0.9, telegraph: 0,
+          hitFlash: 0, knockdownTimer: 0, facing: -1
+        });
+      } else if (kind === 'raptor') {
+        dragons.push({
+          id: nextDragonId++, kind: 'raptor', x: sx, y: groundY - 24, vy: 0, r: 26,
+          hp: Math.round(3.8 * hpScale), maxHp: Math.round(3.8 * hpScale), sp: 156 + Math.min(82, stage * 3.5),
+          phase: Math.random() * 6, leapCd: 1.1 + Math.random() * 1.1,
+          hitFlash: 0, knockdownTimer: 0, facing: fromRight ? -1 : 1
+        });
+      } else if (kind === 'brute') {
         dragons.push({
           id: nextDragonId++, kind: 'brute', x: sx, y: groundY - 30, r: 34,
-          hp: Math.round(7 * hpScale), maxHp: Math.round(7 * hpScale), sp: 68 + stage * 6,
+          hp: Math.round(7 * hpScale), maxHp: Math.round(7 * hpScale), sp: 68 + Math.min(54, stage * 3),
           phase: Math.random() * 6, attackCd: 2.2, charging: 0, telegraph: 0,
           hitFlash: 0, knockdownTimer: 0, facing: fromRight ? -1 : 1
         });
-      } else if (roll < phantomChance + bruteChance + 0.24) {
+      } else if (kind === 'wyvern') {
         const wy = groundY - 122 - Math.random() * Math.min(82, Math.max(30, H * 0.16));
         dragons.push({
           id: nextDragonId++, kind: 'wyvern', x: sx, y: wy, baseY: wy, r: 28,
-          hp: Math.round(3.5 * hpScale), maxHp: Math.round(3.5 * hpScale), sp: 82 + stage * 6,
+          hp: Math.round(3.5 * hpScale), maxHp: Math.round(3.5 * hpScale), sp: 82 + Math.min(58, stage * 3),
           phase: Math.random() * 6, attackCd: 1.6 + Math.random() * 0.8, telegraph: 0,
           hitFlash: 0, knockdownTimer: 0, facing: fromRight ? -1 : 1
         });
       } else {
         dragons.push({
           id: nextDragonId++, kind: 'stalker', x: sx, y: groundY - 22, r: 25,
-          hp: Math.round(3 * hpScale), maxHp: Math.round(3 * hpScale), sp: 118 + Math.random() * 34 + stage * 8,
+          hp: Math.round(3 * hpScale), maxHp: Math.round(3 * hpScale), sp: 118 + Math.random() * 34 + Math.min(60, stage * 3),
           phase: Math.random() * 6, hitFlash: 0, knockdownTimer: 0, facing: fromRight ? -1 : 1
         });
       }
       if (hero.freezeTimer > 0 && dragons.length > 0) {
         const nd = dragons[dragons.length - 1];
         nd.x = Math.min(Math.max(nd.x, 72), W - 72);
+        if (nd.kind === 'spider' && nd.y < 36) nd.y = Math.max(60, groundY - 120);
         freezeDragon(nd);
       }
     }
 
     function spawnBoss() {
       bossSpawned = true;
-      const meta = STAGES[Math.min(stage - 1, STAGES.length - 1)];
-      const kind = endless ? (['rex', 'hydra', 'dreadwing'][(stage - 1) % 3]) : (stage === 1 ? 'rex' : (stage === 2 ? 'hydra' : 'dreadwing'));
-      const hpMult = endless ? (1.25 + (stage - 3) * 0.25) : 1;
-      const baseHp = kind === 'rex' ? 52 : (kind === 'hydra' ? 72 : 95);
+      const meta = currentStageMeta();
+      const bMeta = meta.boss || { kind: 'rex', spriteKey: 'boss', name: 'Venomclaw Rex', hp: 70, tint: 'rgba(249,115,22,0.34)', color: '#f97316' };
+      const hpMult = endless ? (1.25 + Math.max(0, stage - STAGES.length) * 0.25) : 1;
       const b = {
-        id: nextDragonId++, kind: kind, name: endless ? ('Apex ' + meta.bossName) : meta.bossName,
-        tint: meta.bossTint, barColor: meta.bossColor,
-        isBoss: true, x: W + 86, y: groundY - 72, r: 62,
-        hp: Math.round(baseHp * hpMult), maxHp: Math.round(baseHp * hpMult), sp: 62,
-        attackCd: 1.8, breathTimer: 0, breathTelegraph: 0, hitFlash: 0, knockdownTimer: 0, facing: -1
+        id: nextDragonId++, kind: bMeta.kind, spriteKey: bMeta.spriteKey || 'boss',
+        name: endless ? ('Apex ' + bMeta.name) : bMeta.name,
+        tint: bMeta.tint, barColor: bMeta.color,
+        isBoss: true, x: Math.min(W - 95, goalWorldX - cameraX - 110), y: groundY - (bMeta.spriteKey === 'gorilla' ? 88 : 72), r: 62,
+        hp: Math.round(bMeta.hp * hpMult), maxHp: Math.round(bMeta.hp * hpMult), sp: 68,
+        attackCd: 1.5, breathTimer: 0, breathTelegraph: 0, hitFlash: 0, knockdownTimer: 0, facing: -1
       };
       if (hero.freezeTimer > 0) {
-        b.x = Math.max(W * 0.65, W - 135);
+        b.x = Math.max(W * 0.65, W - 145);
         freezeDragon(b);
       }
       dragons.push(b);
-      showBanner('BOSS: ' + b.name + '!', 2.6);
+      showBanner('GUARDIAN: ' + b.name + '!', 2.6);
       shakeTime = 0.34; shakeMag = 6;
       if (audio) audio.bossRoar();
       pushHud();
@@ -1116,11 +1274,10 @@
     window.addEventListener('keyup', onKeyUp);
     document.addEventListener('visibilitychange', onVisibilityChange);
 
-    // Photorealistic stage backdrop renderer (seamless mirrored parallax + stage-matched platforms & atmosphere!)
+    // Photorealistic 6-biome stage backdrop renderer (platforms, mist, weather & hazards per stage!)
     function drawRealisticJungle() {
-      const stageIdx = (stage - 1) % 3;
-      const bgCandidates = [sprites.bg, sprites.bg2, sprites.bg3];
-      const bg = isReady(bgCandidates[stageIdx]) ? bgCandidates[stageIdx] : sprites.bg;
+      const meta = currentStageMeta();
+      const bg = isReady(sprites[meta.bgKey]) ? sprites[meta.bgKey] : sprites.bg;
       if (isReady(bg)) {
         const aspect = bg.naturalWidth / bg.naturalHeight;
         const tileH = H;
@@ -1146,21 +1303,16 @@
         ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
       }
 
-      // Theme grading + subtle stage atmosphere tint
+      // Theme grading + unique per-stage tint
       ctx.fillStyle = pal.ambientTint;
       ctx.fillRect(0, 0, W, H);
-      if (stageIdx === 1) {
-        ctx.fillStyle = 'rgba(20, 28, 52, 0.16)';
-        ctx.fillRect(0, 0, W, H);
-      } else if (stageIdx === 2) {
-        ctx.fillStyle = 'rgba(48, 16, 8, 0.16)';
+      if (meta.tint) {
+        ctx.fillStyle = meta.tint;
         ctx.fillRect(0, 0, W, H);
       }
 
       // Stage-specific rolling mist / smoke ribbons
-      const mistCol = stageIdx === 1
-        ? 'rgba(130, 185, 215, 0.12)'
-        : (stageIdx === 2 ? 'rgba(215, 130, 88, 0.11)' : pal.mistColor);
+      const mistCol = meta.mist || pal.mistColor;
       for (const m of mistBands) {
         const mx = ((m.x - scrollX * 0.28 + time * m.sp) % (W + m.w * 1.5) + (W + m.w * 1.5)) % (W + m.w * 1.5) - m.w * 0.5;
         const mg = ctx.createRadialGradient(mx, m.y, 12, mx, m.y, m.w * 0.55);
@@ -1174,12 +1326,15 @@
       const gAO = ctx.createLinearGradient(0, groundY - 10, 0, H);
       gAO.addColorStop(0, 'rgba(0,0,0,0)');
       gAO.addColorStop(0.28, pal.groundShade);
-      gAO.addColorStop(1, stageIdx === 2 ? 'rgba(16, 6, 4, 0.78)' : 'rgba(4, 10, 6, 0.72)');
+      const footCol = meta.platformStyle === 'obsidian'
+        ? 'rgba(16, 6, 4, 0.78)'
+        : (meta.platformStyle === 'ice' ? 'rgba(8, 24, 42, 0.70)' : (meta.platformStyle === 'sandstone' ? 'rgba(42, 18, 8, 0.72)' : 'rgba(4, 10, 6, 0.72)'));
+      gAO.addColorStop(1, footCol);
       ctx.fillStyle = gAO;
       ctx.fillRect(0, groundY - 10, W, H - groundY + 10);
 
-      // Stage-matched realistic platforms:
-      // 0: mossy fallen logs | 1: carved ancient mossy stone blocks | 2: volcanic obsidian ledges with molten cracks
+      // 6 stage-matched platform styles: log | stone | obsidian | plank | ice | sandstone
+      const ps = meta.platformStyle || 'log';
       for (const p of platforms) {
         ctx.save();
         ctx.fillStyle = 'rgba(0, 0, 0, 0.40)';
@@ -1187,85 +1342,206 @@
         ctx.ellipse(p.x + p.w * 0.5, p.y + p.h + 5, p.w * 0.48, 5, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        if (stageIdx === 1) {
-          // Ancient carved stone temple ledge
+        if (ps === 'stone') {
           const sg = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
-          sg.addColorStop(0, '#5a666b');
-          sg.addColorStop(0.55, '#343e42');
-          sg.addColorStop(1, '#1c2326');
-          ctx.fillStyle = sg;
-          ctx.beginPath();
-          ctx.roundRect(p.x, p.y + 3, p.w, p.h, 4);
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(16, 22, 24, 0.7)';
-          ctx.lineWidth = 1.4;
-          for (let bx = p.x + 28; bx < p.x + p.w - 14; bx += 32) {
-            ctx.beginPath(); ctx.moveTo(bx, p.y + 4); ctx.lineTo(bx, p.y + p.h + 2); ctx.stroke();
-          }
+          sg.addColorStop(0, '#5a666b'); sg.addColorStop(0.55, '#343e42'); sg.addColorStop(1, '#1c2326');
+          ctx.fillStyle = sg; ctx.beginPath(); ctx.roundRect(p.x, p.y + 3, p.w, p.h, 4); ctx.fill();
+          ctx.strokeStyle = 'rgba(16, 22, 24, 0.7)'; ctx.lineWidth = 1.4;
+          for (let bx = p.x + 28; bx < p.x + p.w - 14; bx += 32) { ctx.beginPath(); ctx.moveTo(bx, p.y + 4); ctx.lineTo(bx, p.y + p.h + 2); ctx.stroke(); }
           const mg = ctx.createLinearGradient(p.x, p.y, p.x, p.y + 6);
-          mg.addColorStop(0, '#4d7c5f');
-          mg.addColorStop(1, '#234232');
-          ctx.fillStyle = mg;
-          ctx.beginPath(); ctx.roundRect(p.x - 1, p.y, p.w + 2, 6, 4); ctx.fill();
-        } else if (stageIdx === 2) {
-          // Cracked volcanic obsidian/basalt ledge with glowing magma seam
+          mg.addColorStop(0, '#4d7c5f'); mg.addColorStop(1, '#234232');
+          ctx.fillStyle = mg; ctx.beginPath(); ctx.roundRect(p.x - 1, p.y, p.w + 2, 6, 4); ctx.fill();
+        } else if (ps === 'obsidian') {
           const vg = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
-          vg.addColorStop(0, '#3a2a26');
-          vg.addColorStop(0.5, '#1e1615');
-          vg.addColorStop(1, '#100a0a');
-          ctx.fillStyle = vg;
-          ctx.beginPath();
-          ctx.roundRect(p.x, p.y + 2, p.w, p.h, 5);
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(249, 115, 22, 0.55)';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          for (let bx = p.x + 12; bx < p.x + p.w - 14; bx += 28) {
-            ctx.moveTo(bx, p.y + 9);
-            ctx.lineTo(bx + 10, p.y + 13);
-            ctx.lineTo(bx + 18, p.y + 8);
-          }
+          vg.addColorStop(0, '#3a2a26'); vg.addColorStop(0.5, '#1e1615'); vg.addColorStop(1, '#100a0a');
+          ctx.fillStyle = vg; ctx.beginPath(); ctx.roundRect(p.x, p.y + 2, p.w, p.h, 5); ctx.fill();
+          ctx.strokeStyle = 'rgba(249, 115, 22, 0.6)'; ctx.lineWidth = 1.4; ctx.beginPath();
+          for (let bx = p.x + 12; bx < p.x + p.w - 14; bx += 28) { ctx.moveTo(bx, p.y + 9); ctx.lineTo(bx + 10, p.y + 13); ctx.lineTo(bx + 18, p.y + 8); }
           ctx.stroke();
-          ctx.fillStyle = '#573f35';
-          ctx.beginPath(); ctx.roundRect(p.x - 1, p.y, p.w + 2, 5.5, 4); ctx.fill();
+          ctx.fillStyle = '#573f35'; ctx.beginPath(); ctx.roundRect(p.x - 1, p.y, p.w + 2, 5.5, 4); ctx.fill();
+        } else if (ps === 'plank') {
+          const pg = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+          pg.addColorStop(0, '#3b4f41'); pg.addColorStop(0.5, '#25332b'); pg.addColorStop(1, '#131d18');
+          ctx.fillStyle = pg; ctx.beginPath(); ctx.roundRect(p.x, p.y + 3, p.w, p.h, 3); ctx.fill();
+          ctx.strokeStyle = 'rgba(9, 18, 14, 0.72)'; ctx.lineWidth = 1.5;
+          for (let bx = p.x + 22; bx < p.x + p.w - 12; bx += 26) { ctx.beginPath(); ctx.moveTo(bx, p.y + 3); ctx.lineTo(bx, p.y + p.h + 2); ctx.stroke(); }
+          ctx.fillStyle = '#4ade80'; ctx.globalAlpha = 0.25; ctx.fillRect(p.x + 4, p.y + 2, p.w - 8, 3); ctx.globalAlpha = 1;
+        } else if (ps === 'ice') {
+          const ig = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+          ig.addColorStop(0, '#bae6fd'); ig.addColorStop(0.45, '#38bdf8'); ig.addColorStop(1, '#0c4a6e');
+          ctx.fillStyle = ig; ctx.beginPath(); ctx.roundRect(p.x, p.y + 2, p.w, p.h, 5); ctx.fill();
+          ctx.strokeStyle = 'rgba(240, 249, 255, 0.85)'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.roundRect(p.x, p.y + 2, p.w, p.h, 5); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.fillRect(p.x + 6, p.y + 2, p.w - 12, 4);
+        } else if (ps === 'sandstone') {
+          const rg = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+          rg.addColorStop(0, '#d97745'); rg.addColorStop(0.55, '#9a4326'); rg.addColorStop(1, '#582012');
+          ctx.fillStyle = rg; ctx.beginPath(); ctx.roundRect(p.x, p.y + 2, p.w, p.h, 4); ctx.fill();
+          ctx.strokeStyle = 'rgba(254, 215, 170, 0.35)'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(p.x + 6, p.y + 9); ctx.lineTo(p.x + p.w - 6, p.y + 9); ctx.stroke();
+          ctx.fillStyle = '#ea9a63'; ctx.beginPath(); ctx.roundRect(p.x - 1, p.y, p.w + 2, 5, 3); ctx.fill();
         } else {
-          // Wet mossy fallen rainforest log
           const lg = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
-          lg.addColorStop(0, '#4a3727');
-          lg.addColorStop(0.55, '#2b1e14');
-          lg.addColorStop(1, '#1a110b');
-          ctx.fillStyle = lg;
-          ctx.beginPath();
-          ctx.roundRect(p.x, p.y + 3, p.w, p.h, 7);
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(18, 11, 7, 0.55)';
-          ctx.lineWidth = 1.2;
-          for (let bx = p.x + 12; bx < p.x + p.w - 10; bx += 22) {
-            ctx.beginPath(); ctx.moveTo(bx, p.y + 8); ctx.lineTo(bx + 12, p.y + 11); ctx.stroke();
-          }
+          lg.addColorStop(0, '#4a3727'); lg.addColorStop(0.55, '#2b1e14'); lg.addColorStop(1, '#1a110b');
+          ctx.fillStyle = lg; ctx.beginPath(); ctx.roundRect(p.x, p.y + 3, p.w, p.h, 7); ctx.fill();
+          ctx.strokeStyle = 'rgba(18, 11, 7, 0.55)'; ctx.lineWidth = 1.2;
+          for (let bx = p.x + 12; bx < p.x + p.w - 10; bx += 22) { ctx.beginPath(); ctx.moveTo(bx, p.y + 8); ctx.lineTo(bx + 12, p.y + 11); ctx.stroke(); }
           const mg = ctx.createLinearGradient(p.x, p.y, p.x, p.y + 7);
-          mg.addColorStop(0, '#4e7c3e');
-          mg.addColorStop(1, '#26421d');
-          ctx.fillStyle = mg;
-          ctx.beginPath(); ctx.roundRect(p.x - 1, p.y, p.w + 2, 7.5, 5); ctx.fill();
+          mg.addColorStop(0, '#4e7c3e'); mg.addColorStop(1, '#26421d');
+          ctx.fillStyle = mg; ctx.beginPath(); ctx.roundRect(p.x - 1, p.y, p.w + 2, 7.5, 5); ctx.fill();
         }
         ctx.restore();
       }
 
-      // Stage-specific ambient particles (rainforest spores | twilight fireflies | rising volcano embers)
+      // Stage-specific weather & ambient particles
+      const hz = meta.hazard || 'spores';
+      const pCol = meta.particleCol || 'rgba(224, 242, 185,';
       for (const dm of dustMotes) {
-        const mx = ((dm.x - scrollX * 0.3 + time * dm.spX) % W + W) % W;
-        const my = stageIdx === 2
-          ? ((groundY - ((dm.y + time * 32) % groundY)) + groundY) % groundY
-          : ((dm.y + Math.sin(time * 1.4 + dm.ph) * 14) % groundY + groundY) % groundY;
+        let mx, my;
+        if (hz === 'meteors') {
+          mx = ((dm.x - scrollX * 0.3 + time * dm.spX) % W + W) % W;
+          my = ((groundY - ((dm.y + time * 36) % groundY)) + groundY) % groundY;
+        } else if (hz === 'snow' || hz === 'blizzard') {
+          const sp = hz === 'blizzard' ? 115 : 44;
+          mx = ((dm.x - scrollX * 0.3 - time * sp) % W + W) % W;
+          my = ((dm.y + time * (hz === 'blizzard' ? 92 : 48)) % groundY + groundY) % groundY;
+        } else if (hz === 'sandstorm') {
+          mx = ((dm.x - scrollX * 0.3 - time * 145) % W + W) % W;
+          my = ((dm.y + Math.sin(time * 3 + dm.ph) * 16) % groundY + groundY) % groundY;
+        } else if (hz === 'storm' || hz === 'rain' || hz === 'acidRain') {
+          mx = ((dm.x - scrollX * 0.3 - time * 68) % W + W) % W;
+          my = ((dm.y + time * 310) % groundY + groundY) % groundY;
+        } else {
+          mx = ((dm.x - scrollX * 0.3 + time * dm.spX) % W + W) % W;
+          my = ((dm.y + Math.sin(time * 1.4 + dm.ph) * 14) % groundY + groundY) % groundY;
+        }
         const alpha = 0.28 + 0.58 * (0.5 + 0.5 * Math.sin(time * 2.5 + dm.ph));
-        const col = stageIdx === 2
-          ? 'rgba(251, 146, 60,'
-          : (stageIdx === 1 ? 'rgba(103, 232, 249,' : dm.hue);
-        ctx.fillStyle = col + alpha.toFixed(2) + ')';
+        if (hz === 'storm' || hz === 'rain' || hz === 'acidRain') {
+          ctx.strokeStyle = (hz === 'acidRain' ? 'rgba(163, 230, 53,' : 'rgba(186, 230, 253,') + (alpha * 0.8).toFixed(2) + ')';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx - 6, my + 18); ctx.stroke();
+        } else {
+          ctx.fillStyle = pCol + alpha.toFixed(2) + ')';
+          ctx.beginPath();
+          ctx.arc(mx, my, hz === 'meteors' || hz === 'blizzard' ? dm.r * 1.25 : dm.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawGoalLandmark() {
+      const meta = currentStageMeta();
+      const gx = goalWorldX - cameraX;
+      const locked = Boolean(meta.boss) && !bossDefeated;
+      const gateColor = locked ? '#ef4444' : '#34d399';
+      const glowColor = locked ? 'rgba(239, 68, 68,' : 'rgba(52, 211, 153,';
+
+      if (gx <= W + 140 && gx >= -140) {
+        const gh = Math.min(200, H * 0.40);
+        const gw = 92;
+        ctx.save();
+        // Towering sky beacon column
+        ctx.globalCompositeOperation = 'lighter';
+        const colGrad = ctx.createLinearGradient(gx, 0, gx, groundY);
+        colGrad.addColorStop(0, glowColor + '0.02)');
+        colGrad.addColorStop(0.7, glowColor + '0.18)');
+        colGrad.addColorStop(1, glowColor + '0.32)');
+        ctx.fillStyle = colGrad;
+        ctx.fillRect(gx - 34, 0, 68, groundY + 4);
+
+        // Swirling energy vortex inside the arch
+        const pulse = 0.72 + Math.sin(time * 5.2) * 0.22;
+        const vg = ctx.createRadialGradient(gx, groundY - gh * 0.46, 6, gx, groundY - gh * 0.46, gh * 0.56);
+        vg.addColorStop(0, locked ? 'rgba(254, 202, 202, 0.75)' : 'rgba(209, 250, 229, 0.85)');
+        vg.addColorStop(0.45, glowColor + (0.48 * pulse).toFixed(2) + ')');
+        vg.addColorStop(1, glowColor + '0)');
+        ctx.fillStyle = vg;
         ctx.beginPath();
-        ctx.arc(mx, my, stageIdx === 2 ? dm.r * 1.15 : dm.r, 0, Math.PI * 2);
+        ctx.ellipse(gx, groundY - gh * 0.46, gw * 0.38, gh * 0.46, 0, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        // Stone landmark pillars + arch capstone
+        ctx.fillStyle = '#1f2937';
+        ctx.strokeStyle = gateColor;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.roundRect(gx - gw * 0.5, groundY - gh + 16, 16, gh - 10, 4); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(gx + gw * 0.5 - 16, groundY - gh + 16, 16, gh - 10, 4); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(gx - gw * 0.56, groundY - gh, gw * 1.12, 22, 8); ctx.fill(); ctx.stroke();
+
+        // Lock energy bars when milestone guardian boss still guards the gate
+        if (locked) {
+          ctx.strokeStyle = 'rgba(248, 113, 113, 0.9)';
+          ctx.lineWidth = 3;
+          for (let by = groundY - gh + 36; by < groundY - 12; by += 26) {
+            ctx.beginPath(); ctx.moveTo(gx - gw * 0.34, by); ctx.lineTo(gx + gw * 0.34, by); ctx.stroke();
+          }
+        }
+
+        // Destination plaque
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        const lbl = locked ? ('🔒 Defeat ' + meta.boss.name) : ('🏁 ' + meta.goalName);
+        const lw = Math.max(118, ctx.measureText(lbl).width + 20);
+        ctx.fillStyle = 'rgba(4, 14, 18, 0.88)';
+        ctx.strokeStyle = gateColor;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(gx - lw / 2, groundY - gh - 34, lw, 24, 12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = locked ? '#fecaca' : '#a7f3d0';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(lbl, gx, groundY - gh - 22);
+        ctx.restore();
+      } else if (gx > W - 20 && mode === 'playing') {
+        // Pulsing right-edge directional goal indicator
+        const distM = Math.max(1, Math.round((goalWorldX - heroWorldX()) / 12));
+        const pulse = 0.78 + Math.sin(time * 5.0) * 0.2;
+        ctx.save();
+        ctx.globalAlpha = pulse;
+        const txt = 'GOAL → ' + distM + 'm';
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        const tw = ctx.measureText(txt).width + 20;
+        const bx = W - tw - 14;
+        const by = Math.max(60, H * 0.20);
+        ctx.fillStyle = 'rgba(6, 28, 30, 0.88)';
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.roundRect(bx, by, tw, 26, 13); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#a7f3d0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(txt, bx + tw / 2, by + 13);
+        ctx.restore();
+      }
+    }
+
+    function drawHazards() {
+      for (const h of hazards) {
+        ctx.save();
+        if (h.type === 'lightning') {
+          const warn = h.timer > 0;
+          if (warn) {
+            ctx.globalAlpha = 0.45 + Math.sin(time * 28) * 0.3;
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.4;
+            ctx.setLineDash([8, 8]);
+            ctx.beginPath(); ctx.moveTo(h.x, 0); ctx.lineTo(h.x, groundY); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.32)';
+            ctx.beginPath(); ctx.ellipse(h.x, groundY + 2, 24, 7, 0, 0, Math.PI * 2); ctx.fill();
+          } else {
+            drawBolt(h.pts, 4.4, pal.lightningOuter, '#ffffff');
+          }
+        } else if (h.type === 'meteor') {
+          ctx.globalCompositeOperation = 'lighter';
+          const mg = ctx.createRadialGradient(h.x, h.y, 2, h.x, h.y, h.r * 2.1);
+          mg.addColorStop(0, '#fef08a');
+          mg.addColorStop(0.45, 'rgba(249, 115, 22, 0.9)');
+          mg.addColorStop(1, 'rgba(220, 38, 38, 0)');
+          ctx.fillStyle = mg;
+          ctx.beginPath(); ctx.arc(h.x, h.y, h.r * 2.1, 0, Math.PI * 2); ctx.fill();
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = '#3b241c';
+          ctx.beginPath(); ctx.arc(h.x, h.y, h.r * 0.85, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
       }
     }
 
@@ -1459,16 +1735,16 @@
         ctx.restore();
       }
 
-      if (hero.poisonTimer > 0) {
+      if (hero.poisonTimer > 0 || hero.slowTimer > 0) {
         ctx.save();
         ctx.font = 'bold 12px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillStyle = 'rgba(18, 36, 12, 0.86)';
+        ctx.fillStyle = hero.poisonTimer > 0 ? 'rgba(18, 36, 12, 0.86)' : 'rgba(30, 41, 59, 0.88)';
         ctx.beginPath();
         ctx.roundRect(hero.x - 62, footY - sz.h - 24, 124, 20, 10);
         ctx.fill();
-        ctx.fillStyle = '#bef264';
-        ctx.fillText('POISONED • Q cure', hero.x, footY - sz.h - 10);
+        ctx.fillStyle = hero.poisonTimer > 0 ? '#bef264' : '#e2e8f0';
+        ctx.fillText(hero.poisonTimer > 0 ? 'POISONED • Q cure' : 'WEBBED • Q cure', hero.x, footY - sz.h - 10);
         ctx.restore();
       }
       if (hero.shieldTimer > 0) {
@@ -1477,10 +1753,10 @@
         ctx.textAlign = 'center';
         ctx.fillStyle = 'rgba(8, 36, 52, 0.86)';
         ctx.beginPath();
-        ctx.roundRect(hero.x - 42, footY - sz.h - (hero.poisonTimer > 0 ? 48 : 24), 84, 20, 10);
+        ctx.roundRect(hero.x - 42, footY - sz.h - ((hero.poisonTimer > 0 || hero.slowTimer > 0) ? 48 : 24), 84, 20, 10);
         ctx.fill();
         ctx.fillStyle = '#bae6fd';
-        ctx.fillText('🛡 ' + hero.shieldTimer.toFixed(1) + 's', hero.x, footY - sz.h - (hero.poisonTimer > 0 ? 34 : 10));
+        ctx.fillText('🛡 ' + hero.shieldTimer.toFixed(1) + 's', hero.x, footY - sz.h - ((hero.poisonTimer > 0 || hero.slowTimer > 0) ? 34 : 10));
         ctx.restore();
       }
     }
@@ -1524,6 +1800,15 @@
       const knocked = d.knockdownTimer > 0 && !d.isBoss;
       const hoverBob = isFlyer && !knocked && !d.frozen ? Math.sin(time * 5 + d.phase) * 5 : 0;
 
+      // Spider silk thread when descending from the canopy!
+      if (d.kind === 'spider' && d.silkY != null) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(241, 245, 249, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(d.x, 0); ctx.lineTo(d.x, d.y); ctx.stroke();
+        ctx.restore();
+      }
+
       // Ground contact AO shadow scaled by altitude above jungle floor!
       const alt = Math.max(0, groundY - (d.y + d.r));
       const sScale = Math.max(0.28, 1 - alt / 260);
@@ -1543,9 +1828,9 @@
         ctx.rotate(Math.PI * 0.92 * (d.facing < 0 ? 1 : -1));
       } else if (d.knockdownTimer > 0 && d.isBoss && !d.frozen) {
         ctx.rotate(0.10 * Math.sin(time * 34));
-      } else if ((d.kind === 'stalker' || d.kind === 'brute') && !d.frozen) {
+      } else if ((d.kind === 'stalker' || d.kind === 'brute' || d.kind === 'scorpion' || d.kind === 'gorilla' || d.kind === 'raptor') && !d.frozen) {
         // Subtle heavy stride tilt
-        ctx.rotate(Math.sin(time * (d.charging > 0 ? 18 : 10) + d.phase) * 0.035);
+        ctx.rotate(Math.sin(time * (d.charging > 0 || d.kind === 'raptor' ? 18 : 10) + d.phase) * 0.035);
       }
 
       // Dramatic stage-specific rim glow behind bosses & telegraphs
@@ -1573,10 +1858,10 @@
         ctx.restore();
       }
 
-      // All dragon PNGs face LEFT by default -> flip when facing RIGHT
+      // All enemy PNGs face LEFT by default -> flip when facing RIGHT
       ctx.save();
       ctx.scale(d.facing < 0 ? 1 : -1, 1);
-      const img = d.isBoss ? sprites.boss : sprites[d.kind];
+      const img = d.spriteKey ? sprites[d.spriteKey] : (d.isBoss ? sprites.boss : sprites[d.kind]);
       if (isReady(img)) {
         ctx.drawImage(img, -sz.w * 0.5, -sz.h * 0.56, sz.w, sz.h);
         // Subtle crisp additive hit-flash on damage
@@ -1831,7 +2116,7 @@
 
       ctx.fillStyle = '#d1fae5';
       ctx.font = '13px system-ui, sans-serif';
-      ctx.fillText('Stage ' + stage + ' · Wave ' + stageWave + '  •  KO: ' + koCount + '  •  Score: ' + score, W / 2, cy + 72);
+      ctx.fillText('Stage ' + stage + '/' + STAGES.length + '  •  KO: ' + koCount + '  •  Score: ' + score, W / 2, cy + 72);
 
       // Weapon mode pill
       const modeText = getGunCount() + '-Gun ' + (spreadMode ? 'Spread Mode' : 'Focused Mode');
@@ -1887,6 +2172,10 @@
       for (const dr of drops) dr.x -= dx;
       for (const ap of acidPools) ap.x -= dx;
       for (const pc of poisonClouds) pc.x -= dx;
+      for (const hz of hazards) {
+        hz.x -= dx;
+        if (hz.pts) { for (const pt of hz.pts) pt.x -= dx; }
+      }
       for (const pr of projectiles) pr.x -= dx;
       for (const ep of enemyProjectiles) ep.x -= dx;
       for (const pt of particles) pt.x -= dx;
@@ -1916,19 +2205,23 @@
       }
 
       if (mode === 'playing') {
+        const meta = currentStageMeta();
         let moveX = 0;
         if (keys['a'] || keys['arrowleft']) moveX -= 1;
         if (keys['d'] || keys['arrowright']) moveX += 1;
         if (vInput.move !== 0) moveX = vInput.move;
+        const speed = hero.slowTimer > 0 ? 145 : (hero.poisonTimer > 0 ? 210 : 265);
         if (moveX !== 0) {
           userActed = true;
-          hero.vx = moveX * (hero.poisonTimer > 0 ? 210 : 265);
+          hero.vx = moveX * speed;
           hero.facing = moveX > 0 ? 1 : -1;
-          scrollX += moveX * 52 * dt;
           if (hero.grounded && Math.random() < 0.35) spawnDust(hero.x - hero.facing * 24, groundY + 2, 1, -hero.facing);
         } else if (hero.pounceTime <= 0 && hero.scratchTime <= 0) {
           hero.vx *= 0.8;
-          scrollX += 14 * dt;
+        }
+        // Subtle blizzard headwind push (blocked by Invisible Armor Shield)
+        if (meta.hazard === 'blizzard' && hero.shieldTimer <= 0 && hero.pounceTime <= 0) {
+          hero.vx -= 22;
         }
 
         const holdingJump = keys['w'] || keys['arrowup'] || keys[' '] || vInput.jumpHeld;
@@ -1936,17 +2229,23 @@
         const prevY = hero.y;
         const nextX = hero.x + hero.vx * dt;
         const bossActive = dragons.some(function (d) { return d.isBoss; });
-        if (!bossActive && nextX > W * 0.64 && hero.vx > 0) {
-          const shift = nextX - W * 0.64;
-          hero.x = W * 0.64;
+        const maxCam = Math.max(0, goalWorldX - W * 0.76);
+        if (!bossActive && nextX > W * 0.56 && hero.vx > 0 && cameraX < maxCam) {
+          const shift = Math.min(nextX - W * 0.56, maxCam - cameraX);
+          cameraX += shift;
+          scrollX = cameraX;
+          hero.x = nextX - shift;
           scrollWorld(shift);
-        } else if (!bossActive && nextX < W * 0.22 && hero.vx < 0) {
-          const shift = nextX - W * 0.22;
-          hero.x = W * 0.22;
-          scrollWorld(shift);
+        } else if (!bossActive && nextX < W * 0.24 && hero.vx < 0 && cameraX > 0) {
+          const shift = Math.min(W * 0.24 - nextX, cameraX);
+          cameraX -= shift;
+          scrollX = cameraX;
+          hero.x = nextX + shift;
+          scrollWorld(-shift);
         } else {
           hero.x = Math.min(Math.max(nextX, 42), W - 42);
         }
+        scrollX = cameraX;
         hero.y += hero.vy * dt;
         hero.grounded = false;
         if (hero.vy >= 0 && !(keys['s'] || keys['arrowdown'])) {
@@ -1975,6 +2274,7 @@
         hero.wingFlash = Math.max(0, hero.wingFlash - dt);
         hero.ultFlash = Math.max(0, hero.ultFlash - dt);
         hero.bloodFlash = Math.max(0, hero.bloodFlash - dt);
+        hero.slowTimer = Math.max(0, hero.slowTimer - dt);
         hero.shieldBlockFlash = Math.max(0, hero.shieldBlockFlash - dt);
         if (hero.shieldTimer > 0) {
           hero.shieldTimer -= dt;
@@ -2047,23 +2347,79 @@
         }
 
         if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
-        if (waveSpawnLeft > 0) {
+
+        // Milestone Guardian Boss trigger near Goal Gate (Stages 5, 10, 15, 20)
+        if (meta.boss && !bossSpawned && heroWorldX() >= goalWorldX - Math.min(540, W * 0.62)) {
+          spawnBoss();
+        }
+        // Enter unlocked Destination Goal Landmark to clear the stage!
+        if ((!meta.boss || bossDefeated) && heroWorldX() >= goalWorldX - 48) {
+          completeStage();
+          rafId = requestAnimationFrame(tick);
+          return;
+        }
+
+        // Dynamic goal-trail mixed creature spawning along the journey
+        if (!bossActive && heroWorldX() < goalWorldX - 180) {
           const liveNonBoss = dragons.filter(function (d) { return !d.isBoss; }).length;
           spawnCd -= dt;
-          if (spawnCd <= 0 && liveNonBoss < 11) {
-            spawnDragon(); waveSpawnLeft--;
-            if (waveSpawnLeft > 0 && liveNonBoss < 9 && Math.random() < 0.45) {
-              spawnDragon(); waveSpawnLeft--;
+          if (spawnCd <= 0 && liveNonBoss < (meta.maxActive || 7)) {
+            spawnDragon();
+            if (liveNonBoss < (meta.maxActive || 7) - 2 && Math.random() < 0.36) {
+              spawnDragon();
             }
-            spawnCd = Math.max(0.38, 0.85 - stage * 0.08);
+            spawnCd = Math.max(0.45, (meta.spawnRate || 0.9) * (0.85 + Math.random() * 0.35));
           }
-        } else if (dragons.length === 0 && !bossSpawned) {
-          if (stageWave < 2) {
-            stageWave += 1;
-            waveSpawnLeft = endless ? 15 : (11 + stage * 2);
-            spawnCd = 0.45;
-            showBanner('Wave ' + stageWave + ' — Mutant Army!', 1.9);
-          } else spawnBoss();
+        }
+
+        // Stage environmental hazards (frozen during 29s Freeze power!)
+        if (hero.freezeTimer <= 0 && (meta.hazard === 'storm' || meta.hazard === 'meteors' || meta.hazard === 'acidRain')) {
+          hazardCd -= dt;
+          if (hazardCd <= 0) {
+            const hx = Math.max(60, Math.min(W - 60, hero.x + (Math.random() - 0.35) * 320));
+            if (meta.hazard === 'storm') {
+              hazards.push({ type: 'lightning', x: hx, timer: 0.85, flash: 0.25 });
+              hazardCd = 3.2 + Math.random() * 1.4;
+            } else if (meta.hazard === 'meteors') {
+              hazards.push({ type: 'meteor', x: hx + 140, y: -24, vx: -155, vy: 340, r: 16 });
+              hazardCd = 2.6 + Math.random() * 1.4;
+            } else {
+              acidPools.push({ x: hx, w: 46, life: 2.2 });
+              spawnSparks(hx, groundY - 4, 6, '#a3e635', 110);
+              hazardCd = 2.8 + Math.random() * 1.3;
+            }
+          }
+        }
+        if (hero.freezeTimer <= 0) {
+          for (let i = hazards.length - 1; i >= 0; i--) {
+            const h = hazards[i];
+            if (h.type === 'lightning') {
+              if (h.timer > 0) {
+                h.timer -= dt;
+                if (h.timer <= 0) {
+                  h.pts = genBolt(h.x + (Math.random() - 0.5) * 30, 0, h.x, groundY, 7, 22);
+                  spawnSparks(h.x, groundY - 4, 14, '#7dd3fc', 210, 180);
+                  if (audio) audio.wingBurst();
+                  if (Math.abs(hero.x - h.x) < 36) damageHero(h.x, hero.y);
+                }
+              } else {
+                h.flash -= dt;
+                if (h.flash <= 0) hazards.splice(i, 1);
+              }
+            } else if (h.type === 'meteor') {
+              h.x += h.vx * dt; h.y += h.vy * dt;
+              if (Math.hypot(h.x - hero.x, h.y - hero.y) < h.r + 22) {
+                damageHero(h.x, h.y);
+                spawnSparks(h.x, h.y, 16, '#fb923c', 220, 200);
+                hazards.splice(i, 1);
+              } else if (h.y >= groundY - 4) {
+                spawnSparks(h.x, groundY - 4, 16, '#fb923c', 220, 200);
+                spawnDust(h.x, groundY + 2, 8, 0);
+                if (audio) audio.groundPound();
+                hazards.splice(i, 1);
+              }
+            }
+          }
         }
 
         for (let i = projectiles.length - 1; i >= 0; i--) {
@@ -2142,7 +2498,7 @@
               if (d.stateTimer <= 0) { d.cloakState = 'visible'; d.stateTimer = 0.85; }
             }
           } else if (d.isBoss) {
-            const stopX = W - 125;
+            const stopX = Math.min(W - 120, Math.max(W * 0.58, goalWorldX - cameraX - 115));
             if (d.x > stopX) d.x -= d.sp * dt;
             else d.x += Math.sin(time * 1.2) * 28 * dt;
             d.attackCd -= dt;
@@ -2156,9 +2512,14 @@
                 enemyProjectiles.push({ x: d.x - 54, y: d.y - 10, vx: Math.cos(ang) * 275, vy: Math.sin(ang) * 275, r: 9, color: d.barColor || '#f97316' });
               }
             } else if (d.attackCd <= 0) {
-              d.attackCd = d.kind === 'rex' ? 2.1 : 1.7;
+              d.attackCd = d.kind === 'rex' ? 2.1 : (d.kind === 'titan' ? 1.85 : 1.7);
               if (d.kind === 'dreadwing') d.breathTelegraph = 0.65;
-              else {
+              else if (d.kind === 'titan') {
+                if (audio) audio.groundPound();
+                shakeTime = 0.24; shakeMag = 6;
+                enemyProjectiles.push({ x: d.x - 36, y: groundY - 12, vx: -280, vy: 0, r: 12, color: '#38bdf8', shockwave: true });
+                enemyProjectiles.push({ x: d.x - 42, y: d.y - 24, vx: -230, vy: -260, gravity: 560, r: 11, color: '#bae6fd' });
+              } else {
                 const shots = d.kind === 'hydra' ? 3 : 2;
                 for (let s = 0; s < shots; s++) {
                   const ang = Math.atan2(hero.y - d.y, hero.x - (d.x - 48)) + (s - (shots - 1) / 2) * 0.22;
@@ -2166,6 +2527,61 @@
                 }
               }
             }
+          } else if (d.kind === 'scorpion') {
+            d.x += d.facing * d.sp * dt;
+            d.attackCd -= dt;
+            if (d.telegraph > 0) {
+              d.telegraph -= dt;
+              if (d.telegraph <= 0) {
+                const dx = hero.x - d.x;
+                const vx = Math.max(-290, Math.min(290, dx * 1.15));
+                enemyProjectiles.push({ x: d.x - d.facing * 24, y: d.y - 24, vx: vx, vy: -265, gravity: 620, r: 7, color: '#84cc16', venom: true });
+                d.attackCd = 2.4 + Math.random() * 0.9;
+              }
+            } else if (d.attackCd <= 0 && Math.abs(d.x - hero.x) < 420) d.telegraph = 0.42;
+          } else if (d.kind === 'gorilla') {
+            d.x += d.facing * d.sp * dt;
+            if (Math.random() < 0.2) spawnDust(d.x, groundY + 2, 1, -d.facing);
+            d.attackCd -= dt;
+            if (d.telegraph > 0) {
+              d.telegraph -= dt;
+              if (d.telegraph <= 0) {
+                if (audio) audio.groundPound();
+                shakeTime = 0.2; shakeMag = 5.5;
+                spawnDust(d.x, groundY + 2, 12, 0);
+                enemyProjectiles.push({ x: d.x + d.facing * 28, y: groundY - 12, vx: d.facing * 270, vy: 0, r: 10, color: '#fbbf24', shockwave: true });
+                d.attackCd = 2.9 + Math.random() * 0.9;
+              }
+            } else if (d.attackCd <= 0 && Math.abs(d.x - hero.x) < 380) d.telegraph = 0.52;
+          } else if (d.kind === 'spider') {
+            if (d.silkY != null) {
+              d.y += 165 * dt;
+              if (d.y >= d.silkY) { d.y = d.silkY; d.silkY = null; spawnDust(d.x, groundY + 2, 6, 0); }
+            } else {
+              d.x += d.facing * d.sp * dt;
+              d.attackCd -= dt;
+              if (d.telegraph > 0) {
+                d.telegraph -= dt;
+                if (d.telegraph <= 0) {
+                  const ang = Math.atan2(hero.y - d.y, hero.x - d.x);
+                  enemyProjectiles.push({ x: d.x + d.facing * 22, y: d.y - 4, vx: Math.cos(ang) * 255, vy: Math.sin(ang) * 255, r: 7, color: '#e2e8f0', web: true });
+                  d.attackCd = 2.5 + Math.random() * 0.9;
+                }
+              } else if (d.attackCd <= 0 && Math.abs(d.x - hero.x) < 380) d.telegraph = 0.38;
+            }
+          } else if (d.kind === 'raptor') {
+            d.x += d.facing * d.sp * dt;
+            d.vy = Math.min(540, (d.vy || 0) + 1180 * dt);
+            d.y += d.vy * dt;
+            if (d.y >= groundY - 24) {
+              d.y = groundY - 24; d.vy = 0;
+              d.leapCd = (d.leapCd == null ? 1.5 : d.leapCd) - dt;
+              if (d.leapCd <= 0 && Math.abs(d.x - hero.x) < 300) {
+                d.vy = -450; d.leapCd = 1.9 + Math.random() * 0.9;
+                spawnDust(d.x, groundY + 2, 5, -d.facing);
+              }
+            }
+            if (Math.random() < 0.22) spawnDust(d.x, groundY + 2, 1, -d.facing);
           } else if (d.kind === 'wyvern') {
             const targetX = W * 0.72 + Math.sin(time * 0.9 + d.phase) * 86;
             d.x += Math.sign(targetX - d.x) * Math.min(Math.abs(targetX - d.x), d.sp * dt);
@@ -2197,10 +2613,27 @@
         }
 
         for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
-          const ep = enemyProjectiles[i]; ep.x += ep.vx * dt; ep.y += ep.vy * dt;
-          if (ep.acid && ep.y >= groundY - 4) { acidPools.push({ x: ep.x, w: 50, life: 2.8 }); spawnSparks(ep.x, groundY - 4, 8, '#a3e635', 110); enemyProjectiles.splice(i, 1); continue; }
-          if (ep.x < -30 || ep.x > W + 30 || ep.y < -30 || ep.y > H + 30) { enemyProjectiles.splice(i, 1); continue; }
-          if (Math.hypot(ep.x - hero.x, ep.y - hero.y) < ep.r + 22) { damageHero(ep.x, ep.y); enemyProjectiles.splice(i, 1); continue; }
+          const ep = enemyProjectiles[i];
+          if (ep.gravity) ep.vy += ep.gravity * dt;
+          ep.x += ep.vx * dt; ep.y += ep.vy * dt;
+          if ((ep.acid || ep.venom) && ep.y >= groundY - 4) {
+            acidPools.push({ x: ep.x, w: ep.venom ? 44 : 50, life: 2.6 });
+            spawnSparks(ep.x, groundY - 4, 8, '#a3e635', 110);
+            enemyProjectiles.splice(i, 1); continue;
+          }
+          if (ep.x < -50 || ep.x > W + 50 || ep.y < -60 || ep.y > H + 30) { enemyProjectiles.splice(i, 1); continue; }
+          if (Math.hypot(ep.x - hero.x, ep.y - hero.y) < ep.r + 22) {
+            if (ep.web && hero.shieldTimer <= 0) {
+              hero.slowTimer = 2.2;
+              floats.push({ x: hero.x, y: hero.y - 54, text: 'WEBBED! (Q/G)', color: '#e2e8f0', life: 0.9, maxLife: 0.9 });
+              if (audio) audio.webHit();
+              spawnSparks(ep.x, ep.y, 10, '#f8fafc', 150);
+            } else {
+              damageHero(ep.x, ep.y);
+              if (ep.venom) applyPoison(3.0);
+            }
+            enemyProjectiles.splice(i, 1); continue;
+          }
         }
 
         for (let i = acidPools.length - 1; i >= 0; i--) {
@@ -2265,6 +2698,8 @@
       }
 
       drawRealisticJungle();
+      drawGoalLandmark();
+      drawHazards();
 
       // Sizzling acid puddles on wet jungle floor
       for (const ap of acidPools) {
@@ -2325,14 +2760,19 @@
       for (const d of dragons) drawDragon(d);
       drawPhantomBeams();
 
-      // Enemy projectiles (additive volumetric orbs)
+      // Enemy projectiles (additive volumetric orbs & ground shockwaves)
       for (const ep of enemyProjectiles) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        const g = ctx.createRadialGradient(ep.x, ep.y, 1, ep.x, ep.y, ep.r * 2.2);
-        g.addColorStop(0, '#ffffff'); g.addColorStop(0.45, ep.color || '#a3e635'); g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.r * 2.2, 0, Math.PI * 2); ctx.fill();
+        if (ep.shockwave) {
+          ctx.fillStyle = ep.color || '#fbbf24';
+          ctx.beginPath(); ctx.ellipse(ep.x, ep.y, ep.r * 1.9, ep.r * 0.9, 0, Math.PI, 0); ctx.fill();
+        } else {
+          const g = ctx.createRadialGradient(ep.x, ep.y, 1, ep.x, ep.y, ep.r * 2.2);
+          g.addColorStop(0, '#ffffff'); g.addColorStop(0.45, ep.color || '#a3e635'); g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.r * 2.2, 0, Math.PI * 2); ctx.fill();
+        }
         ctx.restore();
       }
 
@@ -2418,20 +2858,40 @@
         ctx.restore();
       }
 
-      // Boss health bar
+      // Boss health bar OR Goal Progress HUD (automatically clears overlaid compact mobile/touch HUD)
+      const topOff = (document.documentElement.classList.contains('touch-ui') || W <= 900) ? 44 : 10;
       const boss = dragons.find(function (d) { return d.isBoss; });
       if (boss && mode === 'playing') {
         const bw = Math.min(340, W - 40), bx = W / 2 - bw / 2;
-        ctx.fillStyle = pal.hintBg; ctx.beginPath(); ctx.roundRect(bx - 8, 10, bw + 16, 30, 8); ctx.fill();
+        ctx.fillStyle = pal.hintBg; ctx.beginPath(); ctx.roundRect(bx - 8, topOff, bw + 16, 30, 8); ctx.fill();
         ctx.fillStyle = '#fef08a'; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(boss.name, W / 2, 22);
-        ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(bx, 28, bw, 7);
+        ctx.fillText(boss.name, W / 2, topOff + 12);
+        ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(bx, topOff + 18, bw, 7);
         ctx.fillStyle = boss.barColor || '#f97316';
-        ctx.fillRect(bx, 28, bw * Math.max(0, boss.hp / boss.maxHp), 7);
+        ctx.fillRect(bx, topOff + 18, bw * Math.max(0, boss.hp / boss.maxHp), 7);
+      } else if (mode === 'playing') {
+        const meta = currentStageMeta();
+        const pct = Math.max(0, Math.min(1, heroWorldX() / Math.max(1, goalWorldX)));
+        const distM = Math.max(0, Math.round((goalWorldX - heroWorldX()) / 12));
+        const pw = Math.min(320, W - 96);
+        const px = W / 2 - pw / 2;
+        ctx.save();
+        ctx.fillStyle = 'rgba(4, 14, 18, 0.72)';
+        ctx.strokeStyle = 'rgba(103, 232, 249, 0.32)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(px - 10, topOff, pw + 20, 28, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e0f2fe'; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('S' + stage + '/' + STAGES.length + ' · ' + meta.goalName + ' (' + distM + 'm)', W / 2, topOff + 11, pw + 8);
+        ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.roundRect(px, topOff + 18, pw, 5.5, 3); ctx.fill();
+        const barG = ctx.createLinearGradient(px, 0, px + pw, 0);
+        barG.addColorStop(0, '#06b6d4'); barG.addColorStop(1, '#34d399');
+        ctx.fillStyle = barG; ctx.beginPath(); ctx.roundRect(px, topOff + 18, Math.max(6, pw * pct), 5.5, 3); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(px + pw * pct, topOff + 20.8, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
       }
 
       if (hero.freezeTimer > 0 && mode === 'playing') {
-        const fy = boss ? 46 : 12;
+        const fy = topOff + 34;
         ctx.save();
         ctx.font = 'bold 13px system-ui, sans-serif';
         const fTxt = '❄ FROZEN  ' + hero.freezeTimer.toFixed(1) + 's';
@@ -2449,9 +2909,9 @@
         ctx.save(); ctx.globalAlpha = Math.min(1, bannerTimer * 1.4);
         ctx.font = 'bold 14px system-ui, sans-serif';
         const tw = Math.min(W - 24, ctx.measureText(bannerText).width + 28);
-        ctx.fillStyle = pal.hintBg; ctx.beginPath(); ctx.roundRect(W / 2 - tw / 2, 12, tw, 28, 14); ctx.fill();
+        ctx.fillStyle = pal.hintBg; ctx.beginPath(); ctx.roundRect(W / 2 - tw / 2, topOff + 34, tw, 28, 14); ctx.fill();
         ctx.fillStyle = pal.hintText; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(bannerText, W / 2, 26); ctx.restore();
+        ctx.fillText(bannerText, W / 2, topOff + 48); ctx.restore();
       }
 
       if (hintAlpha > 0.02 && mode === 'playing') {
@@ -2472,9 +2932,9 @@
         ctx.textAlign = 'center';
         ctx.fillStyle = mode === 'victory' ? '#fde047' : pal.overlayText;
         ctx.font = 'bold 24px system-ui, sans-serif';
-        ctx.fillText(mode === 'victory' ? 'Jungle Victory!' : 'Tiger Down', W / 2, H / 2 - 22);
+        ctx.fillText(mode === 'victory' ? '20-Stage Wilds Victory!' : 'Tiger Down', W / 2, H / 2 - 22);
         ctx.fillStyle = pal.overlaySub; ctx.font = '14px system-ui, sans-serif';
-        ctx.fillText('Stage ' + stage + '  •  ' + koCount + ' Mutant Dragons Defeated  •  Score ' + score, W / 2, H / 2 + 8);
+        ctx.fillText('Stage ' + stage + '/' + STAGES.length + '  •  ' + koCount + ' Creatures Defeated  •  Score ' + score, W / 2, H / 2 + 8);
         ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px system-ui, sans-serif';
         ctx.fillText(mode === 'victory' ? 'Click or Space for Endless Mode' : 'Click or Space to fight again', W / 2, H / 2 + 38);
         ctx.restore();
@@ -2503,6 +2963,22 @@
       togglePause: togglePause,
       setPaused: setPaused,
       toggleSpreadMode: toggleSpreadMode,
+      jumpToStage: jumpToStage,
+      getStages: function () {
+        return STAGES.map(function (st) {
+          return {
+            id: st.id,
+            name: st.name,
+            goalName: st.goalName,
+            platformStyle: st.platformStyle,
+            hazard: st.hazard,
+            enemies: st.enemies.map(function (e) { return CREATURE_LABELS[e] || e; }),
+            bossName: st.boss ? st.boss.name : null,
+            cleared: clearedStages.has(st.id),
+            current: stage === st.id
+          };
+        });
+      },
       setMove: function (dir) { vInput.move = dir; if (dir !== 0) userActed = true; },
       setJumpHeld: function (held) {
         if (held && !vInput.jumpHeld) performJump();
