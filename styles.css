@@ -208,6 +208,20 @@ button.btn.shield:disabled {
   box-shadow: none;
 }
 
+button.btn.spread.active {
+  background: linear-gradient(135deg, #0891b2, #0d9488);
+  border-color: rgba(165, 243, 252, 0.88);
+  color: #ecfeff;
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
+}
+
+button.btn.pause.active {
+  background: linear-gradient(135deg, #f59e0b, #eab308);
+  border-color: rgba(254, 240, 138, 0.92);
+  color: #061318;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
+}
+
 button.btn.secondary {
   background: rgba(30, 41, 59, 0.7);
   border-color: rgba(148, 163, 184, 0.35);
@@ -439,6 +453,23 @@ html.touch-ui .controls-bar {
   box-shadow: 0 0 18px rgba(250, 204, 21, 0.58);
 }
 
+.touch-btn.t-spread.spread-on {
+  background: rgba(14, 116, 144, 0.72);
+  border-color: rgba(103, 232, 249, 0.9);
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.4);
+}
+
+.touch-btn.t-pause {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 46px;
+  height: 46px;
+  font-size: 1rem;
+  border-color: rgba(253, 224, 71, 0.68);
+  background: rgba(6, 22, 28, 0.66);
+}
+
 .touch-btn.pressed {
   transform: scale(0.90);
   background: rgba(56, 189, 248, 0.78);
@@ -453,6 +484,7 @@ html.touch-ui .controls-bar {
   .touch-btn.t-move { width: 54px; height: 54px; }
   .touch-btn.t-power { width: 48px; height: 48px; }
   .touch-btn.t-primary { width: 58px; height: 58px; }
+  .touch-btn.t-pause { width: 42px; height: 42px; top: 10px; right: 10px; }
   .touch-dpad, .touch-row { gap: 7px; }
   .touch-overlay { padding: 8px 10px max(10px, env(safe-area-inset-bottom)); }
 }

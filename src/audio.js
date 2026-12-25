@@ -146,6 +146,15 @@
       },
       shieldOff: function () {
         tone('sine', 520, 260, 0.22, 0.055);
+      },
+      pause: function () {
+        tone('sine', 480, 320, 0.11, 0.055);
+      },
+      resume: function () {
+        tone('sine', 340, 560, 0.11, 0.055);
+      },
+      modeSwitch: function () {
+        tone('triangle', 640, 920, 0.08, 0.05);
       }
     };
   }

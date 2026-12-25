@@ -78,13 +78,13 @@
     ];
 
     const UPGRADE_POOL = [
-      { id: 'twin', title: 'Twin-Barrel Laser', desc: 'Back turret fires 2 parallel bolts', tag: 'LASER' },
-      { id: 'beam', title: 'Supercharged Beam', desc: '+45% beam power & faster charge', tag: 'BEAM' },
+      { id: 'spread', title: '7-Gun Mega Spread', desc: 'Expands your 5-gun laser array to 7 barrels', tag: 'SPREAD' },
+      { id: 'pierce', title: 'Piercing Spread Bolts', desc: 'Laser bolts pierce through +1 extra dragon', tag: 'PIERCE' },
+      { id: 'beam', title: 'Supercharged Beam', desc: '+45% 5-beam fan power & faster charge', tag: 'BEAM' },
       { id: 'wings', title: 'High-Voltage Wings', desc: 'Wider Wing Burst & faster cooldown', tag: 'WINGS' },
       { id: 'fangs', title: 'Titanium Saber Fangs', desc: 'Stronger Scratch/Pounce + charge', tag: 'FANGS' },
       { id: 'armor', title: 'Jungle Armor', desc: '+6 Max HP and restores full health', tag: 'ARMOR' },
-      { id: 'rapid', title: 'Overclocked Core', desc: '+35% back turret laser fire rate', tag: 'CORE' },
-      { id: 'pack', title: 'Reinforce Tiger Army', desc: '+1 Blue Tiger warrior joins your army', tag: 'ARMY' }
+      { id: 'rapid', title: 'Overclocked Core', desc: '+35% 5-gun turret fire rate', tag: 'CORE' }
     ];
 
     // Game state
@@ -108,10 +108,13 @@
     let hitStop = 0;
     let hintAlpha = 1;
     let userActed = false;
+    let spreadMode = true;
+    let nextDragonId = 1;
 
-    const upgrades = { twin: false, beam: 0, wings: 0, fangs: 0, rapid: 0 };
+    const upgrades = { spread: false, pierce: 0, beam: 0, wings: 0, fangs: 0, rapid: 0 };
     let upgradeChoices = [];
     let upgradeRects = [];
+    let pauseRects = [];
     const keys = Object.create(null);
     const vInput = { move: 0, jumpHeld: false, fireHeld: false };
     const pointer = { x: 0, y: 0, active: false, down: false, lastMove: -10 };
@@ -147,13 +150,12 @@
       wingFlash: 0,
       poisonTimer: 0,
       poisonTickCd: 0,
+      bloodFlash: 0,
       stride: 0,
       wingPhase: 0
     };
 
     let platforms = [];
-    let allies = [];
-    let armySize = 4;
     let dragons = [];
     let projectiles = [];
     let acidPools = [];
@@ -161,6 +163,7 @@
     let enemyProjectiles = [];
     let drops = [];
     let particles = [];
+    let bloodSplashes = [];
     let bolts = [];
     let shockwaves = [];
     let floats = [];
@@ -175,58 +178,8 @@
       return { w: w, h: h };
     }
 
-    function allySize(a) {
-      const base = heroSize();
-      return { w: Math.round(base.w * a.scale), h: Math.round(base.h * a.scale) };
-    }
-
-    function createAlly(slot) {
-      const scales = [0.84, 0.79, 0.75, 0.72, 0.70, 0.68];
-      const sc = scales[slot] || 0.68;
-      const offsetX = -(54 + slot * 44);
-      const startX = Math.max(28, Math.min(W - 28, hero.x + offsetX * hero.facing));
-      return {
-        slot: slot,
-        scale: sc,
-        offsetX: offsetX,
-        depthY: (slot % 2 === 0 ? 3 : -4),
-        x: startX,
-        y: groundY - 24,
-        vx: 0,
-        vy: 0,
-        facing: hero.facing,
-        grounded: true,
-        jumpsLeft: 2,
-        hp: 15,
-        maxHp: 15,
-        invuln: 0.6,
-        alive: true,
-        respawnTimer: 0,
-        turretAngle: 0,
-        turretRecoil: 0,
-        muzzleFlash: 0,
-        beamActive: 0,
-        beamDamageCd: 0,
-        pounceTime: 0,
-        scratchTime: 0,
-        wingFlash: 0,
-        poisonTimer: 0,
-        stride: slot * 1.1
-      };
-    }
-
-    function initAllies() {
-      allies = [];
-      for (let i = 0; i < armySize; i++) allies.push(createAlly(i));
-    }
-
-    function allyTurretAnchor(a) {
-      const sz = allySize(a);
-      const footY = a.y + 24 + a.depthY;
-      return {
-        x: a.x + a.facing * (sz.w * 0.39 - a.turretRecoil),
-        y: footY - sz.h * 0.80
-      };
+    function getGunCount() {
+      return upgrades.spread ? 7 : 5;
     }
 
     function dragonSize(d) {
@@ -279,7 +232,7 @@
         for (const dr of drops) dr.y = Math.min(Math.max(dr.y + deltaY, 40), groundY - 14);
         for (const pc of poisonClouds) pc.y = Math.min(Math.max(pc.y + deltaY, 40), groundY - 12);
         for (const ep of enemyProjectiles) ep.y = Math.min(Math.max(ep.y + deltaY, 20), groundY - 8);
-        for (const a of allies) a.y = Math.min(Math.max(a.y + deltaY, 40), groundY - 24);
+        for (const bs of bloodSplashes) bs.y = Math.min(Math.max(bs.y + deltaY, 20), groundY - 8);
       }
       hero.x = Math.min(Math.max(hero.x, 48), W - 48);
       if (hero.y > groundY - 24) hero.y = groundY - 24;
@@ -408,6 +361,49 @@
       }
     }
 
+    function spawnBloodSplash(x, y) {
+      if (particles.length > 260) particles.splice(0, particles.length - 200);
+      // Dynamic spray of crimson droplets with gravity
+      const shades = ['#ef4444', '#dc2626', '#b91c1c', '#7f1d1d'];
+      for (let i = 0; i < 22; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 75 + Math.random() * 215;
+        particles.push({
+          x: x + (Math.random() - 0.5) * 16,
+          y: y + (Math.random() - 0.5) * 14,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp - 95,
+          grav: 520,
+          life: 0.36 + Math.random() * 0.38,
+          maxLife: 0.74,
+          r: 2.2 + Math.random() * 4.4,
+          color: shades[i % shades.length],
+          blood: true
+        });
+      }
+      // Expanding crimson splatter decal burst centered on impact
+      const dropsArr = [];
+      for (let k = 0; k < 10; k++) {
+        const ang = (k / 10) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
+        const dist = 10 + Math.random() * 34;
+        dropsArr.push({
+          ang: ang,
+          dist: dist,
+          r: 4 + Math.random() * 8,
+          stretch: 1.2 + Math.random() * 0.9
+        });
+      }
+      bloodSplashes.push({
+        x: x,
+        y: y,
+        r: 16,
+        maxR: 48,
+        life: 0.58,
+        maxLife: 0.58,
+        drops: dropsArr
+      });
+    }
+
     function showBanner(text, dur) {
       bannerText = text;
       bannerTimer = dur || 2.2;
@@ -417,7 +413,8 @@
       const meta = STAGES[Math.min(stage - 1, STAGES.length - 1)];
       const boss = dragons.find(function (d) { return d.isBoss; });
       onHudUpdate({
-        mode: mode, stage: stage, stageName: endless ? 'Endless Mutant War' : meta.name,
+        mode: mode, paused: mode === 'paused',
+        stage: stage, stageName: endless ? 'Endless Mutant War' : meta.name,
         wave: stageWave, score: score, ko: koCount, hp: hero.hp, maxHp: hero.maxHp,
         laserCharge: Math.round(hero.laserCharge),
         beamReady: hero.laserCharge >= 35 && hero.beamActive <= 0,
@@ -430,8 +427,8 @@
         shieldActive: hero.shieldTimer > 0,
         shieldLeft: Math.ceil(hero.shieldTimer),
         shieldCdLeft: Math.ceil(hero.shieldCd),
-        armyAlive: 1 + allies.filter(function (a) { return a.alive; }).length,
-        armyTotal: 1 + allies.length,
+        spreadMode: spreadMode,
+        gunCount: getGunCount(),
         poisoned: hero.poisonTimer > 0,
         endless: endless,
         bossName: boss ? boss.name : null
@@ -454,9 +451,9 @@
       stage = endless ? 4 : 1;
       if (!endless) {
         score = 0; koCount = 0;
-        upgrades.twin = false; upgrades.beam = 0; upgrades.wings = 0; upgrades.fangs = 0; upgrades.rapid = 0;
+        upgrades.spread = false; upgrades.pierce = 0; upgrades.beam = 0; upgrades.wings = 0; upgrades.fangs = 0; upgrades.rapid = 0;
         hero.maxHp = 30;
-        armySize = 4;
+        spreadMode = true;
       }
       hero.hp = hero.maxHp;
       hero.x = Math.min(260, Math.max(150, W * 0.30));
@@ -469,10 +466,10 @@
       hero.beamActive = 0; hero.pounceCd = 0; hero.pounceTime = 0;
       hero.scratchCd = 0; hero.scratchTime = 0;
       hero.wingCd = 0; hero.wingFlash = 0;
-      hero.poisonTimer = 0; hero.poisonTickCd = 0;
+      hero.poisonTimer = 0; hero.poisonTickCd = 0; hero.bloodFlash = 0;
       dragons = []; projectiles = []; acidPools = []; poisonClouds = []; enemyProjectiles = [];
-      drops = []; particles = []; bolts = []; shockwaves = []; floats = [];
-      initAllies();
+      drops = []; particles = []; bloodSplashes = []; bolts = []; shockwaves = []; floats = [];
+      lastTs = performance.now();
       startStageWave();
       pushHud();
     }
@@ -506,50 +503,75 @@
       return hero.facing >= 0 ? 0 : Math.PI;
     }
 
+    function toggleSpreadMode() {
+      if (mode !== 'playing' && mode !== 'paused') return;
+      userActed = true;
+      spreadMode = !spreadMode;
+      if (audio) audio.modeSwitch();
+      floats.push({
+        x: hero.x,
+        y: hero.y - 60,
+        text: getGunCount() + '-GUN ' + (spreadMode ? 'SPREAD!' : 'FOCUS!'),
+        color: '#67e8f9',
+        life: 0.9,
+        maxLife: 0.9
+      });
+      pushHud();
+    }
+
+    function setPaused(nextPaused) {
+      if (nextPaused && mode === 'playing') {
+        mode = 'paused';
+        pointer.down = false;
+        vInput.move = 0; vInput.jumpHeld = false; vInput.fireHeld = false;
+        ['a', 'd', 'w', 's', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' ', 'j', 'z'].forEach(function (k) {
+          keys[k] = false;
+        });
+        if (audio) audio.pause();
+        pushHud();
+      } else if (!nextPaused && mode === 'paused') {
+        mode = 'playing';
+        lastTs = performance.now();
+        if (audio) audio.resume();
+        pushHud();
+      }
+    }
+
+    function togglePause() {
+      if (mode === 'playing') setPaused(true);
+      else if (mode === 'paused') setPaused(false);
+    }
+
     function fireLaserBolt() {
       if (mode !== 'playing' || hero.fireCd > 0 || hero.beamActive > 0) return;
       userActed = true;
       hero.fireCd = 0.17 * (1 - Math.min(0.45, upgrades.rapid * 0.22));
       hero.turretRecoil = 6;
-      hero.muzzleFlash = 0.085;
+      hero.muzzleFlash = 0.09;
       const anchor = turretAnchor();
       const ang = hero.turretAngle;
-      const offsets = upgrades.twin ? [-5, 5] : [0];
+      const count = getGunCount();
+      const mid = (count - 1) / 2;
       const nx = -Math.sin(ang), ny = Math.cos(ang);
-      for (const off of offsets) {
+      const step = spreadMode ? (upgrades.spread ? 0.14 : 0.16) : 0.014;
+      const offStep = spreadMode ? 2.6 : 6.5;
+      for (let i = 0; i < count; i++) {
+        const idx = i - mid;
+        const boltAng = ang + idx * step;
+        const off = idx * offStep;
         projectiles.push({
           x: anchor.x + nx * off,
           y: anchor.y + ny * off,
-          vx: Math.cos(ang) * 820,
-          vy: Math.sin(ang) * 820,
-          ang: ang,
-          dmg: upgrades.twin ? 1.0 : 1.2,
+          vx: Math.cos(boltAng) * 840,
+          vy: Math.sin(boltAng) * 840,
+          ang: boltAng,
+          dmg: spreadMode ? 0.78 : 0.82,
+          hitsLeft: 1 + upgrades.pierce,
+          hitIds: [],
           life: 1.4
         });
       }
-      spawnSparks(anchor.x, anchor.y, 7, '#a5f3fc', 180);
-
-      // Entire Blue Tiger Army mimics back-mounted laser shots simultaneously!
-      for (const a of allies) {
-        if (!a.alive || a.beamActive > 0) continue;
-        a.turretRecoil = 5;
-        a.muzzleFlash = 0.08;
-        const aa = allyTurretAnchor(a);
-        const aang = a.turretAngle;
-        const anx = -Math.sin(aang), any = Math.cos(aang);
-        for (const off of offsets) {
-          projectiles.push({
-            x: aa.x + anx * (off * 0.8),
-            y: aa.y + any * (off * 0.8),
-            vx: Math.cos(aang) * 800,
-            vy: Math.sin(aang) * 800,
-            ang: aang,
-            dmg: upgrades.twin ? 0.36 : 0.42,
-            life: 1.3
-          });
-        }
-        spawnSparks(aa.x, aa.y, 3, '#a5f3fc', 140);
-      }
+      spawnSparks(anchor.x, anchor.y, 10, '#a5f3fc', 210);
       if (audio) audio.laser();
     }
 
@@ -561,14 +583,6 @@
       hero.laserCharge = Math.max(0, hero.laserCharge - 35);
       hero.turretRecoil = 9;
       hero.muzzleFlash = 0.35;
-      // Entire Blue Tiger Army fires synchronized Hyper Laser Beams!
-      for (const a of allies) {
-        if (!a.alive) continue;
-        a.beamActive = hero.beamActive;
-        a.beamDamageCd = 0;
-        a.turretRecoil = 7;
-        a.muzzleFlash = 0.3;
-      }
       shakeTime = 0.22; shakeMag = 5.5;
       if (audio) audio.beam();
       pushHud();
@@ -581,13 +595,6 @@
       if (hero.grounded) {
         hero.vy = -180;
         spawnDust(hero.x, groundY + 2, 10, -hero.facing);
-      }
-      for (const a of allies) {
-        if (!a.alive) continue;
-        a.pounceTime = 0.25;
-        a.vx = hero.facing * 430;
-        if (a.grounded) a.vy = -175;
-        spawnSparks(a.x + a.facing * 26, a.y - 4, 6, '#fef08a', 170);
       }
       if (audio) audio.pounce();
       spawnSparks(hero.x + hero.facing * 36, hero.y - 4, 14, '#fef08a', 220);
@@ -650,22 +657,6 @@
         hitStop = 0.032;
         shakeTime = 0.18; shakeMag = 6.5;
       }
-
-      // Entire Blue Tiger Army performs synchronized Razor-Claw Scratch & Knockdown!
-      for (const a of allies) {
-        if (!a.alive) continue;
-        a.scratchTime = 0.24;
-        a.vx = hero.facing * 210;
-        spawnSparks(a.x + a.facing * 38, a.y - 4, 6, '#67e8f9', 160);
-        for (let i = dragons.length - 1; i >= 0; i--) {
-          const d = dragons[i], dx = d.x - a.x;
-          const inFront = a.facing > 0 ? (dx > -20 && dx < 96 + d.r) : (dx < 20 && dx > -96 - d.r);
-          if (inFront && Math.abs(d.y - a.y) < 62 + d.r) {
-            knockdownDragon(d, a.facing, 1.55);
-            damageDragon(d, i, 1.4 + upgrades.fangs * 0.5, true, null);
-          }
-        }
-      }
       pushHud();
     }
 
@@ -717,32 +708,6 @@
         shakeTime = 0.22; shakeMag = 7;
       }
       spawnSparks(hero.x, hero.y - 18, 22, '#7dd3fc', 240);
-
-      // Entire Blue Tiger Army unleashes synchronized Electric Wing Bursts!
-      for (const a of allies) {
-        if (!a.alive) continue;
-        a.wingFlash = 0.44;
-        a.poisonTimer = 0;
-        a.vy = a.grounded ? -205 : Math.min(a.vy, -245);
-        a.grounded = false;
-        const aRange = 135 + upgrades.wings * 24;
-        shockwaves.push({ x: a.x, y: a.y - 12, r: 16, maxR: aRange, life: 0.3, maxLife: 0.3 });
-        for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
-          const ep = enemyProjectiles[i];
-          if (Math.hypot(ep.x - a.x, ep.y - a.y) <= aRange) {
-            spawnSparks(ep.x, ep.y, 4, '#67e8f9', 150);
-            enemyProjectiles.splice(i, 1);
-          }
-        }
-        for (let i = dragons.length - 1; i >= 0; i--) {
-          const d = dragons[i];
-          if (Math.hypot(d.x - a.x, d.y - a.y) <= aRange + d.r) {
-            bolts.push({ pts: genBolt(a.x, a.y - 16, d.x, d.y, 5, 14), life: 0.18, maxLife: 0.18, w: 2.1 });
-            if (d.kind === 'phantom') { d.revealTimer = 3.4; d.cloakAlpha = 1; d.cloakState = 'visible'; }
-            damageDragon(d, i, 1.15 + upgrades.wings * 0.5, true, null);
-          }
-        }
-      }
       if (audio) audio.wingBurst();
       pushHud();
     }
@@ -808,17 +773,6 @@
         spawnDust(bx, groundY + 2, 6, 0);
       }
 
-      // Entire Blue Tiger Army joins the Storm Nova Ultimate barrage!
-      for (const a of allies) {
-        if (!a.alive) continue;
-        a.wingFlash = 0.72;
-        a.poisonTimer = 0;
-        if (targets.length > 0) {
-          const tgt = targets[a.slot % targets.length];
-          bolts.push({ pts: genBolt(a.x, a.y - 20, tgt.x, tgt.y, 6, 18), life: 0.34, maxLife: 0.34, w: 2.8 });
-        }
-      }
-
       showBanner(wiped >= 2 ? ('STORM NOVA! ' + wiped + 'x WIPEOUT!') : 'STORM NOVA!', 2.2);
       pushHud();
     }
@@ -831,9 +785,6 @@
       hero.shieldBlockFlash = 0.25;
       hero.poisonTimer = 0;
       hero.poisonTickCd = 0;
-      for (const a of allies) {
-        if (a.alive) a.poisonTimer = 0;
-      }
       shockwaves.push({ x: hero.x, y: hero.y - 16, r: 18, maxR: 145, life: 0.34, maxLife: 0.34 });
       // Gently push very close non-boss dragons back so you can break free cleanly!
       for (const d of dragons) {
@@ -893,7 +844,7 @@
         shakeTime = 0.42; shakeMag = 9;
         if (!endless && stage < STAGES.length) {
           mode = 'upgrade';
-          const avail = UPGRADE_POOL.filter(function (u) { return !(u.id === 'twin' && upgrades.twin); });
+          const avail = UPGRADE_POOL.filter(function (u) { return !(u.id === 'spread' && upgrades.spread); });
           upgradeChoices = avail.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3);
         } else if (!endless && stage >= STAGES.length) {
           mode = 'victory';
@@ -906,20 +857,14 @@
 
     function applyUpgrade(choice) {
       if (!choice) return;
-      if (choice.id === 'twin') upgrades.twin = true;
+      if (choice.id === 'spread') upgrades.spread = true;
+      else if (choice.id === 'pierce') upgrades.pierce += 1;
       else if (choice.id === 'beam') upgrades.beam += 1;
       else if (choice.id === 'wings') upgrades.wings += 1;
       else if (choice.id === 'fangs') upgrades.fangs += 1;
       else if (choice.id === 'rapid') upgrades.rapid += 1;
       else if (choice.id === 'armor') { hero.maxHp += 6; hero.hp = hero.maxHp; }
-      else if (choice.id === 'pack') { armySize += 1; allies.push(createAlly(allies.length)); }
       if (choice.id !== 'armor') hero.hp = Math.min(hero.maxHp, hero.hp + 6);
-      // Reinforce and heal the entire Tiger Army between stages!
-      for (const a of allies) {
-        a.alive = true; a.respawnTimer = 0; a.hp = a.maxHp; a.poisonTimer = 0;
-        a.x = Math.max(28, Math.min(W - 28, hero.x + a.offsetX * hero.facing));
-        a.y = groundY - 24;
-      }
       hero.laserCharge = 100;
       hero.shieldCd = 0;
       if (audio) audio.upgrade();
@@ -940,7 +885,7 @@
       if (forcePhantom || roll < phantomChance) {
         const py = groundY - 62 - Math.random() * 52;
         dragons.push({
-          kind: 'phantom', x: W + 42, y: py, baseY: py, r: 28,
+          id: nextDragonId++, kind: 'phantom', x: W + 42, y: py, baseY: py, r: 28,
           hp: Math.round(4.5 * hpScale), maxHp: Math.round(4.5 * hpScale), sp: 112 + stage * 7,
           phase: Math.random() * 6, cloakState: 'visible', stateTimer: 0.9, cloakAlpha: 1,
           revealTimer: 0, beamAngle: Math.PI, beamDmgCd: 0, beamCloudSpawned: false,
@@ -948,7 +893,7 @@
         });
       } else if (roll < phantomChance + bruteChance) {
         dragons.push({
-          kind: 'brute', x: sx, y: groundY - 30, r: 34,
+          id: nextDragonId++, kind: 'brute', x: sx, y: groundY - 30, r: 34,
           hp: Math.round(7 * hpScale), maxHp: Math.round(7 * hpScale), sp: 68 + stage * 6,
           phase: Math.random() * 6, attackCd: 2.2, charging: 0, telegraph: 0,
           hitFlash: 0, knockdownTimer: 0, facing: fromRight ? -1 : 1
@@ -956,14 +901,14 @@
       } else if (roll < phantomChance + bruteChance + 0.24) {
         const wy = groundY - 122 - Math.random() * Math.min(82, Math.max(30, H * 0.16));
         dragons.push({
-          kind: 'wyvern', x: sx, y: wy, baseY: wy, r: 28,
+          id: nextDragonId++, kind: 'wyvern', x: sx, y: wy, baseY: wy, r: 28,
           hp: Math.round(3.5 * hpScale), maxHp: Math.round(3.5 * hpScale), sp: 82 + stage * 6,
           phase: Math.random() * 6, attackCd: 1.6 + Math.random() * 0.8, telegraph: 0,
           hitFlash: 0, knockdownTimer: 0, facing: fromRight ? -1 : 1
         });
       } else {
         dragons.push({
-          kind: 'stalker', x: sx, y: groundY - 22, r: 25,
+          id: nextDragonId++, kind: 'stalker', x: sx, y: groundY - 22, r: 25,
           hp: Math.round(3 * hpScale), maxHp: Math.round(3 * hpScale), sp: 118 + Math.random() * 34 + stage * 8,
           phase: Math.random() * 6, hitFlash: 0, knockdownTimer: 0, facing: fromRight ? -1 : 1
         });
@@ -977,7 +922,7 @@
       const hpMult = endless ? (1.25 + (stage - 3) * 0.25) : 1;
       const baseHp = kind === 'rex' ? 52 : (kind === 'hydra' ? 72 : 95);
       const b = {
-        kind: kind, name: endless ? ('Apex ' + meta.bossName) : meta.bossName,
+        id: nextDragonId++, kind: kind, name: endless ? ('Apex ' + meta.bossName) : meta.bossName,
         tint: meta.bossTint, barColor: meta.bossColor,
         isBoss: true, x: W + 86, y: groundY - 72, r: 62,
         hp: Math.round(baseHp * hpMult), maxHp: Math.round(baseHp * hpMult), sp: 62,
@@ -999,9 +944,10 @@
         return;
       }
       if (hero.invuln > 0 || hero.pounceTime > 0) return;
-      hero.hp -= 1; hero.invuln = 1.05;
+      hero.hp -= 1; hero.invuln = 1.05; hero.bloodFlash = 0.48;
       shakeTime = 0.22; shakeMag = 7;
-      spawnSparks(fx, fy, 16, '#fb7185', 210);
+      spawnBloodSplash(fx, fy - 10);
+      floats.push({ x: hero.x, y: hero.y - 52, text: '-1', color: '#f87171', life: 0.72, maxLife: 0.72 });
       if (audio) audio.heroHit();
       if (hero.hp <= 0) { hero.hp = 0; mode = 'gameover'; }
       pushHud();
@@ -1016,6 +962,17 @@
     canvas.addEventListener('pointermove', updatePointer);
     canvas.addEventListener('pointerdown', function (e) {
       canvas.focus(); updatePointer(e);
+      if (mode === 'paused') {
+        for (let i = 0; i < pauseRects.length; i++) {
+          const r = pauseRects[i];
+          if (pointer.x >= r.x && pointer.x <= r.x + r.w && pointer.y >= r.y && pointer.y <= r.y + r.h) {
+            if (r.id === 'resume') setPaused(false);
+            else if (r.id === 'restart') resetGame(false);
+            return;
+          }
+        }
+        return;
+      }
       if (mode === 'upgrade') {
         for (let i = 0; i < upgradeRects.length; i++) {
           const r = upgradeRects[i];
@@ -1038,9 +995,6 @@
       userActed = true;
       if (keys['s'] || keys['arrowdown']) {
         if (hero.y < groundY - 26) { hero.y += 10; hero.grounded = false; }
-        for (const a of allies) {
-          if (a.alive && a.y < groundY - 26) { a.y += 10; a.grounded = false; }
-        }
       } else {
         if (hero.grounded) {
           hero.vy = -520; hero.grounded = false; hero.jumpsLeft = 1;
@@ -1049,18 +1003,11 @@
           hero.vy = -480; hero.jumpsLeft -= 1; hero.wingFlash = 0.28;
           spawnSparks(hero.x - hero.facing * 24, hero.y - 26, 14, '#7dd3fc', 180);
         }
-        // Entire Blue Tiger Army mimics Jump & Electric Wing Double-Jump!
-        for (const a of allies) {
-          if (!a.alive) continue;
-          if (a.grounded) {
-            a.vy = -520; a.grounded = false; a.jumpsLeft = 1;
-            spawnDust(a.x, groundY + 2, 4, 0);
-          } else if (a.jumpsLeft > 0) {
-            a.vy = -480; a.jumpsLeft -= 1; a.wingFlash = 0.26;
-            spawnSparks(a.x - a.facing * 18, a.y - 20, 6, '#7dd3fc', 150);
-          }
-        }
       }
+    }
+
+    function onVisibilityChange() {
+      if (document.hidden && mode === 'playing') setPaused(true);
     }
 
     function onKeyDown(e) {
@@ -1068,6 +1015,18 @@
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       const k = e.key.toLowerCase();
       if (k === 'arrowup' || k === 'arrowdown' || k === 'arrowleft' || k === 'arrowright' || k === ' ') e.preventDefault();
+      if ((k === 'p' || k === 'escape') && !keys[k]) {
+        if (mode === 'playing' || mode === 'paused') {
+          togglePause();
+          keys[k] = true;
+          return;
+        }
+      }
+      if (mode === 'paused') {
+        if (!keys[k] && (k === 'enter' || k === ' ')) setPaused(false);
+        keys[k] = true;
+        return;
+      }
       if (mode === 'upgrade') {
         if (k === '1' && upgradeChoices[0]) applyUpgrade(upgradeChoices[0]);
         if (k === '2' && upgradeChoices[1]) applyUpgrade(upgradeChoices[1]);
@@ -1080,6 +1039,7 @@
         if (k === 'w' || k === 'arrowup' || k === ' ') {
           performJump();
         }
+        if (k === 't') toggleSpreadMode();
         if (k === 'e' || k === 'shift') fireBeam();
         if (k === 'q' || k === 'c') triggerWingBurst();
         if (k === 'x' || k === 'k') triggerPounce();
@@ -1092,6 +1052,7 @@
     function onKeyUp(e) { keys[e.key.toLowerCase()] = false; }
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     // Photorealistic stage backdrop renderer (seamless mirrored parallax + stage-matched platforms & atmosphere!)
     function drawRealisticJungle() {
@@ -1253,18 +1214,13 @@
       const bob = running ? Math.sin(hero.stride * 1.25) * 3.5 : Math.sin(time * 2.6) * 1.2;
       const pitch = running ? hero.facing * 0.04 : (hero.grounded ? 0 : Math.max(-0.18, Math.min(0.18, hero.vy * 0.00032 * hero.facing)));
 
-      // Subtle cyan-gold Alpha leader ground marker beneath player's hero
+      // Ground contact AO shadow & subtle electric reflection beneath the solo hero
       const sScale = Math.max(0.32, 1 - (groundY - 24 - hero.y) / 240);
       ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.56)';
       ctx.beginPath();
-      ctx.ellipse(hero.x, groundY + 3, sz.w * 0.39 * sScale, 8.5 * sScale, 0, 0, Math.PI * 2);
+      ctx.ellipse(hero.x, groundY + 3, sz.w * 0.40 * sScale, 9 * sScale, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.ellipse(hero.x, groundY + 3, sz.w * 0.41 * sScale, 9 * sScale, 0, 0, Math.PI * 2);
-      ctx.stroke();
       ctx.globalCompositeOperation = 'lighter';
       const eg = ctx.createRadialGradient(hero.x - hero.facing * 12, groundY + 2, 4, hero.x - hero.facing * 12, groundY + 2, sz.w * 0.45 * sScale);
       eg.addColorStop(0, hero.wingFlash > 0 ? 'rgba(125, 211, 252, 0.42)' : 'rgba(56, 189, 248, 0.22)');
@@ -1278,7 +1234,7 @@
       ctx.save();
       ctx.translate(hero.x, footY + bob);
       ctx.rotate(pitch);
-      if (hero.invuln > 0 && Math.floor(hero.invuln * 18) % 2 === 0) ctx.globalAlpha = 0.55;
+      // Always render the tiger at full solid opacity (damage shows via blood splash instead of transparency!)
 
       // Subtle glowing aura behind electric wings when bursting/gliding
       if (!hero.grounded || hero.wingFlash > 0 || hero.beamActive > 0) {
@@ -1336,6 +1292,20 @@
       }
       ctx.restore();
 
+      // Subtle crimson under-attack aura wash while blood splash is active (keeps tiger 100% opaque)
+      if (hero.bloodFlash > 0) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(0.65, hero.bloodFlash * 1.4);
+        const bg = ctx.createRadialGradient(0, -sz.h * 0.42, sz.w * 0.08, 0, -sz.h * 0.42, sz.w * 0.48);
+        bg.addColorStop(0, 'rgba(220, 38, 38, 0.58)');
+        bg.addColorStop(0.55, 'rgba(153, 27, 27, 0.28)');
+        bg.addColorStop(1, 'rgba(127, 29, 29, 0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(0, -sz.h * 0.42, sz.w * 0.48, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
       // Poison mist aura on tiger when poisoned
       if (hero.poisonTimer > 0) {
         ctx.save();
@@ -1380,21 +1350,28 @@
       ctx.restore();
       const anchor = turretAnchor();
       if (mode === 'playing' && hero.beamActive <= 0) {
+        const count = getGunCount();
+        const mid = (count - 1) / 2;
+        const step = spreadMode ? (upgrades.spread ? 0.14 : 0.16) : 0.014;
         ctx.save();
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.26)';
         ctx.lineWidth = 1.2;
         ctx.setLineDash([7, 7]);
-        ctx.beginPath();
-        ctx.moveTo(anchor.x, anchor.y);
-        ctx.lineTo(anchor.x + Math.cos(hero.turretAngle) * 165, anchor.y + Math.sin(hero.turretAngle) * 165);
-        ctx.stroke();
+        for (let i = 0; i < count; i++) {
+          const idx = i - mid;
+          const rayAng = hero.turretAngle + idx * step;
+          ctx.strokeStyle = idx === 0 ? 'rgba(56, 189, 248, 0.30)' : 'rgba(56, 189, 248, 0.18)';
+          ctx.beginPath();
+          ctx.moveTo(anchor.x, anchor.y);
+          ctx.lineTo(anchor.x + Math.cos(rayAng) * 155, anchor.y + Math.sin(rayAng) * 155);
+          ctx.stroke();
+        }
         ctx.setLineDash([]);
         ctx.restore();
       }
       if (hero.muzzleFlash > 0) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        const r = hero.beamActive > 0 ? 34 : 20;
+        const r = hero.beamActive > 0 ? 36 : 22;
         const mg = ctx.createRadialGradient(anchor.x, anchor.y, 1, anchor.x, anchor.y, r);
         mg.addColorStop(0, '#ffffff');
         mg.addColorStop(0.35, 'rgba(103, 232, 249, 0.9)');
@@ -1403,6 +1380,20 @@
         ctx.beginPath();
         ctx.arc(anchor.x, anchor.y, r, 0, Math.PI * 2);
         ctx.fill();
+        // 5-way muzzle flare spikes matching the multi-gun turret array
+        const count = getGunCount();
+        const mid = (count - 1) / 2;
+        const step = spreadMode ? (upgrades.spread ? 0.14 : 0.16) : 0.06;
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < count; i++) {
+          const rayAng = hero.turretAngle + (i - mid) * step;
+          ctx.beginPath();
+          ctx.moveTo(anchor.x, anchor.y);
+          ctx.lineTo(anchor.x + Math.cos(rayAng) * (r * 1.15), anchor.y + Math.sin(rayAng) * (r * 1.15));
+          ctx.stroke();
+        }
         ctx.restore();
       }
 
@@ -1432,128 +1423,36 @@
       }
     }
 
-    function drawAllies() {
-      for (const a of allies) {
-        if (!a.alive) continue;
-        const sz = allySize(a);
-        const footY = a.y + 24 + a.depthY;
-        const running = Math.abs(a.vx) > 25 && a.grounded;
-        const bob = running ? Math.sin(a.stride * 1.25) * 3.0 : Math.sin(time * 2.7 + a.slot) * 1.1;
-        const pitch = running ? a.facing * 0.04 : (a.grounded ? 0 : Math.max(-0.18, Math.min(0.18, a.vy * 0.00032 * a.facing)));
-        const sScale = Math.max(0.32, 1 - (groundY - 24 - a.y) / 240);
-
+    function drawBloodSplashes() {
+      for (const bs of bloodSplashes) {
+        const t = 1 - bs.life / bs.maxLife;
+        const a = Math.max(0, 1 - Math.pow(t, 1.35));
         ctx.save();
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+        ctx.globalAlpha = a * 0.92;
+        // Core crimson burst ring
+        const grad = ctx.createRadialGradient(bs.x, bs.y, 2, bs.x, bs.y, bs.r * 1.15);
+        grad.addColorStop(0, 'rgba(239, 68, 68, 0.92)');
+        grad.addColorStop(0.5, 'rgba(185, 28, 28, 0.78)');
+        grad.addColorStop(1, 'rgba(127, 29, 29, 0)');
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.ellipse(a.x, groundY + 3 + a.depthY * 0.5, sz.w * 0.38 * sScale, 7 * sScale, 0, 0, Math.PI * 2);
+        ctx.arc(bs.x, bs.y, bs.r * 1.15, 0, Math.PI * 2);
         ctx.fill();
-        ctx.globalCompositeOperation = 'lighter';
-        const eg = ctx.createRadialGradient(a.x - a.facing * 8, groundY + 2, 2, a.x - a.facing * 8, groundY + 2, sz.w * 0.38 * sScale);
-        eg.addColorStop(0, a.wingFlash > 0 ? 'rgba(125, 211, 252, 0.36)' : 'rgba(56, 189, 248, 0.16)');
-        eg.addColorStop(1, 'rgba(56, 189, 248, 0)');
-        ctx.fillStyle = eg;
-        ctx.beginPath(); ctx.ellipse(a.x - a.facing * 8, groundY + 2, sz.w * 0.38 * sScale, 11 * sScale, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-
-        ctx.save();
-        ctx.translate(a.x, footY + bob);
-        ctx.rotate(pitch);
-        if (a.invuln > 0 && Math.floor(a.invuln * 18) % 2 === 0) ctx.globalAlpha = 0.55;
-        ctx.save();
-        ctx.scale(a.facing, 1);
-        if (a.turretRecoil > 0) ctx.translate(-a.turretRecoil * 0.35, 0);
-        if (isReady(sprites.hero)) {
-          ctx.drawImage(sprites.hero, -sz.w * 0.5, -sz.h + 4, sz.w, sz.h);
-        }
-        // Compact electric wing shimmer arc on companion tigers
-        if (a.wingFlash > 0 || !a.grounded || Math.random() < 0.35) {
-          const pts = genBolt(-sz.w * 0.04, -sz.h * 0.64, -sz.w * 0.30, -sz.h * (0.72 + Math.sin(time * 12 + a.slot) * 0.1), 4, 6);
-          drawBolt(pts, a.wingFlash > 0 ? 1.8 : 0.9, pal.lightningOuter, a.wingFlash > 0 ? '#fef08a' : pal.lightningCore);
-        }
-        if (a.scratchTime > 0) {
-          const p = 1 - a.scratchTime / 0.24;
+        // Radial ink-like blood splatter streaks & droplets
+        for (const dr of bs.drops) {
+          const d = dr.dist * (0.4 + t * 0.85);
+          const dx = bs.x + Math.cos(dr.ang) * d;
+          const dy = bs.y + Math.sin(dr.ang) * d + t * t * 18;
           ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = 1 - p * 0.68;
-          ctx.lineCap = 'round';
-          for (let k = -1; k <= 1; k++) {
-            const rad = sz.w * (0.28 + p * 0.22);
-            ctx.strokeStyle = 'rgba(34, 211, 238, 0.8)';
-            ctx.lineWidth = 6 - p * 3;
-            ctx.beginPath(); ctx.arc(sz.w * 0.28, -sz.h * 0.32 + k * 9, rad, -0.8, 0.7); ctx.stroke();
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 2.2 - p * 1.2;
-            ctx.beginPath(); ctx.arc(sz.w * 0.28, -sz.h * 0.32 + k * 9, rad, -0.74, 0.62); ctx.stroke();
-          }
+          ctx.translate(dx, dy);
+          ctx.rotate(dr.ang);
+          ctx.fillStyle = dr.r > 8 ? '#b91c1c' : '#dc2626';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, dr.r * dr.stretch * (1 - t * 0.35), dr.r * (1 - t * 0.45), 0, 0, Math.PI * 2);
+          ctx.fill();
           ctx.restore();
         }
         ctx.restore();
-        if (hero.shieldTimer > 0) {
-          const blink = hero.shieldTimer < 1.2 && Math.floor(hero.shieldTimer * 10) % 2 === 0;
-          const rx = sz.w * 0.54;
-          const ry = sz.h * 0.56;
-          const cy = -sz.h * 0.48;
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = blink ? 0.3 : 0.65;
-          ctx.fillStyle = 'rgba(125, 211, 252, 0.08)';
-          ctx.strokeStyle = 'rgba(186, 230, 253, 0.68)';
-          ctx.lineWidth = 1.6;
-          ctx.beginPath(); ctx.ellipse(0, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.restore();
-        }
-        ctx.restore();
-
-        if (a.muzzleFlash > 0) {
-          const aa = allyTurretAnchor(a);
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          const r = a.beamActive > 0 ? 22 : 14;
-          const mg = ctx.createRadialGradient(aa.x, aa.y, 1, aa.x, aa.y, r);
-          mg.addColorStop(0, '#ffffff'); mg.addColorStop(0.35, 'rgba(103, 232, 249, 0.85)'); mg.addColorStop(1, 'rgba(14, 165, 233, 0)');
-          ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(aa.x, aa.y, r, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
-        }
-      }
-    }
-
-    function drawAllyBeams(dt) {
-      for (const a of allies) {
-        if (!a.alive || a.beamActive <= 0) continue;
-        const anchor = allyTurretAnchor(a);
-        const ang = a.turretAngle;
-        const maxLen = Math.hypot(W, H);
-        const ex = anchor.x + Math.cos(ang) * maxLen;
-        const ey = anchor.y + Math.sin(ang) * maxLen;
-        const width = (11 + upgrades.beam * 3 + Math.sin(time * 50 + a.slot) * 2) * a.scale;
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(anchor.x, anchor.y); ctx.lineTo(ex, ey);
-        ctx.strokeStyle = 'rgba(14, 165, 233, 0.38)'; ctx.lineWidth = width * 2.2; ctx.stroke();
-        ctx.strokeStyle = 'rgba(103, 232, 249, 0.9)'; ctx.lineWidth = width; ctx.stroke();
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = width * 0.45; ctx.stroke();
-        ctx.restore();
-
-        a.beamDamageCd -= dt;
-        if (a.beamDamageCd <= 0) {
-          a.beamDamageCd = 0.09;
-          const dx = Math.cos(ang), dy = Math.sin(ang);
-          const dmg = (0.62 + upgrades.beam * 0.25);
-          for (let i = dragons.length - 1; i >= 0; i--) {
-            const d = dragons[i], px = d.x - anchor.x, py = d.y - anchor.y, proj = px * dx + py * dy;
-            if (proj >= 0 && Math.abs(px * dy - py * dx) <= d.r + width * 0.7) {
-              if (d.kind === 'phantom') { d.revealTimer = 3.4; d.cloakAlpha = 1; d.cloakState = 'visible'; }
-              damageDragon(d, i, dmg, true, null);
-            }
-          }
-          for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
-            const ep = enemyProjectiles[i], px = ep.x - anchor.x, py = ep.y - anchor.y;
-            if (px * dx + py * dy >= 0 && Math.abs(px * dy - py * dx) <= ep.r + width * 0.7) {
-              enemyProjectiles.splice(i, 1);
-            }
-          }
-        }
       }
     }
 
@@ -1710,38 +1609,71 @@
     function drawBeam(dt) {
       if (hero.beamActive <= 0) return;
       const anchor = turretAnchor();
-      const ang = hero.turretAngle;
       const maxLen = Math.hypot(W, H);
-      const ex = anchor.x + Math.cos(ang) * maxLen;
-      const ey = anchor.y + Math.sin(ang) * maxLen;
-      const width = 18 + upgrades.beam * 5 + Math.sin(time * 52) * 3.5;
+      const count = getGunCount();
+      const mid = (count - 1) / 2;
+      const beams = [];
+
+      if (spreadMode) {
+        const step = upgrades.spread ? 0.105 : 0.125;
+        for (let i = 0; i < count; i++) {
+          const idx = i - mid;
+          const ang = hero.turretAngle + idx * step;
+          const width = idx === 0
+            ? (14 + upgrades.beam * 3.5 + Math.sin(time * 52) * 2.5)
+            : (8.5 + upgrades.beam * 2.2 + Math.sin(time * 52 + i) * 1.5);
+          beams.push({ ang: ang, width: width });
+        }
+      } else {
+        beams.push({
+          ang: hero.turretAngle,
+          width: 24 + upgrades.beam * 5.5 + Math.sin(time * 52) * 3.5
+        });
+      }
 
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(anchor.x, anchor.y); ctx.lineTo(ex, ey);
-      ctx.strokeStyle = 'rgba(14, 165, 233, 0.42)'; ctx.lineWidth = width * 2.4; ctx.stroke();
-      ctx.strokeStyle = 'rgba(103, 232, 249, 0.95)'; ctx.lineWidth = width; ctx.stroke();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = width * 0.46; ctx.stroke();
+      for (const b of beams) {
+        const ex = anchor.x + Math.cos(b.ang) * maxLen;
+        const ey = anchor.y + Math.sin(b.ang) * maxLen;
+        ctx.beginPath(); ctx.moveTo(anchor.x, anchor.y); ctx.lineTo(ex, ey);
+        ctx.strokeStyle = 'rgba(14, 165, 233, 0.40)'; ctx.lineWidth = b.width * 2.3; ctx.stroke();
+        ctx.strokeStyle = 'rgba(103, 232, 249, 0.94)'; ctx.lineWidth = b.width; ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = b.width * 0.46; ctx.stroke();
+      }
       ctx.restore();
 
+      if (mode !== 'playing') return;
       hero.beamDamageCd -= dt;
       if (hero.beamDamageCd <= 0) {
-        hero.beamDamageCd = 0.08;
-        const dx = Math.cos(ang), dy = Math.sin(ang), dmg = 1.65 + upgrades.beam * 0.7;
+        hero.beamDamageCd = 0.085;
+        const baseDmg = spreadMode ? (1.7 + upgrades.beam * 0.65) : (2.35 + upgrades.beam * 0.85);
         for (let i = dragons.length - 1; i >= 0; i--) {
-          const d = dragons[i], px = d.x - anchor.x, py = d.y - anchor.y, proj = px * dx + py * dy;
-          if (proj >= 0 && Math.abs(px * dy - py * dx) <= d.r + width * 0.65) {
+          const d = dragons[i];
+          const px = d.x - anchor.x, py = d.y - anchor.y;
+          let hits = 0;
+          for (const b of beams) {
+            const dx = Math.cos(b.ang), dy = Math.sin(b.ang);
+            if (px * dx + py * dy >= 0 && Math.abs(px * dy - py * dx) <= d.r + b.width * 0.65) hits++;
+          }
+          if (hits > 0) {
             let lbl = null;
             if (d.kind === 'phantom' && d.cloakAlpha < 0.7) lbl = 'REVEALED!';
             if (d.kind === 'phantom') { d.revealTimer = 3.4; d.cloakAlpha = 1; d.cloakState = 'visible'; }
-            damageDragon(d, i, dmg, true, lbl);
+            damageDragon(d, i, baseDmg * (hits > 1 ? 1.3 : 1), true, lbl);
             spawnSparks(d.x, d.y, 5, '#fef08a', 175, 200);
           }
         }
         for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
-          const ep = enemyProjectiles[i], px = ep.x - anchor.x, py = ep.y - anchor.y;
-          if (px * dx + py * dy >= 0 && Math.abs(px * dy - py * dx) <= ep.r + width * 0.7) {
+          const ep = enemyProjectiles[i];
+          const px = ep.x - anchor.x, py = ep.y - anchor.y;
+          let hit = false;
+          for (const b of beams) {
+            const dx = Math.cos(b.ang), dy = Math.sin(b.ang);
+            if (px * dx + py * dy >= 0 && Math.abs(px * dy - py * dx) <= ep.r + b.width * 0.7) { hit = true; break; }
+          }
+          if (hit) {
             spawnSparks(ep.x, ep.y, 6, '#67e8f9', 150);
             enemyProjectiles.splice(i, 1);
           }
@@ -1785,6 +1717,70 @@
       ctx.restore();
     }
 
+    function drawPauseOverlay() {
+      ctx.save();
+      ctx.fillStyle = pal.overlayBg;
+      ctx.fillRect(0, 0, W, H);
+      pauseRects = [];
+
+      const cw = Math.min(360, W - 32);
+      const ch = 222;
+      const cx = W / 2 - cw / 2;
+      const cy = H / 2 - ch / 2;
+      ctx.fillStyle = 'rgba(7, 22, 26, 0.94)';
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.7)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(cx, cy, cw, ch, 16); ctx.fill(); ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 24px system-ui, sans-serif';
+      ctx.fillText('PAUSED', W / 2, cy + 44);
+
+      ctx.fillStyle = '#d1fae5';
+      ctx.font = '13px system-ui, sans-serif';
+      ctx.fillText('Stage ' + stage + ' · Wave ' + stageWave + '  •  KO: ' + koCount + '  •  Score: ' + score, W / 2, cy + 72);
+
+      // Weapon mode pill
+      const modeText = getGunCount() + '-Gun ' + (spreadMode ? 'Spread Mode' : 'Focused Mode');
+      const pw = Math.min(cw - 48, 210);
+      ctx.fillStyle = 'rgba(8, 145, 178, 0.28)';
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(W / 2 - pw / 2, cy + 88, pw, 26, 13); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#67e8f9';
+      ctx.font = 'bold 12px system-ui, sans-serif';
+      ctx.fillText(modeText, W / 2, cy + 105);
+
+      // Resume & Restart buttons
+      const bw = Math.min(138, (cw - 52) / 2);
+      const bh = 40;
+      const by = cy + 134;
+      const gap = 14;
+      const buttons = [
+        { id: 'resume', label: '▶ Resume', x: W / 2 - bw - gap / 2, primary: true },
+        { id: 'restart', label: '↺ Restart', x: W / 2 + gap / 2, primary: false }
+      ];
+      for (const btn of buttons) {
+        pauseRects.push({ id: btn.id, x: btn.x, y: by, w: bw, h: bh });
+        const hovered = pointer.active && pointer.x >= btn.x && pointer.x <= btn.x + bw && pointer.y >= by && pointer.y <= by + bh;
+        ctx.fillStyle = btn.primary
+          ? (hovered ? '#06b6d4' : '#0891b2')
+          : (hovered ? 'rgba(51, 65, 85, 0.95)' : 'rgba(30, 41, 59, 0.9)');
+        ctx.strokeStyle = hovered ? '#fde047' : (btn.primary ? '#a5f3fc' : 'rgba(148, 163, 184, 0.5)');
+        ctx.lineWidth = hovered ? 2.2 : 1.5;
+        ctx.beginPath(); ctx.roundRect(btn.x, by, bw, bh, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.fillText(btn.label, btn.x + bw / 2, by + 25);
+      }
+
+      ctx.fillStyle = pal.overlaySub;
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillText('Press P or Esc to resume', W / 2, cy + 198);
+      ctx.restore();
+    }
+
     function scrollWorld(dx) {
       scrollX += dx;
       for (const p of platforms) {
@@ -1802,13 +1798,11 @@
       for (const pr of projectiles) pr.x -= dx;
       for (const ep of enemyProjectiles) ep.x -= dx;
       for (const pt of particles) pt.x -= dx;
+      for (const bs of bloodSplashes) bs.x -= dx;
       for (const f of floats) f.x -= dx;
       for (const sw of shockwaves) sw.x -= dx;
       for (const b of bolts) {
         for (const pt of b.pts) pt.x -= dx;
-      }
-      for (const a of allies) {
-        a.x = Math.min(Math.max(a.x - dx * 0.25, 26), W - 26);
       }
     }
 
@@ -1817,16 +1811,17 @@
     function tick(ts) {
       const rawDt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
       lastTs = ts;
-      if (hitStop > 0) {
+      if (mode !== 'paused' && hitStop > 0) {
         hitStop -= rawDt;
         rafId = requestAnimationFrame(tick);
         return;
       }
-      const dt = rawDt;
-      time += dt;
-
-      crackleTick -= dt;
-      if (crackleTick <= 0) { crackleTick = 0.065; refreshWingArcs(); }
+      const dt = mode === 'paused' ? 0 : rawDt;
+      if (mode !== 'paused') {
+        time += dt;
+        crackleTick -= dt;
+        if (crackleTick <= 0) { crackleTick = 0.065; refreshWingArcs(); }
+      }
 
       if (mode === 'playing') {
         let moveX = 0;
@@ -1887,6 +1882,7 @@
         hero.wingCd = Math.max(0, hero.wingCd - dt);
         hero.wingFlash = Math.max(0, hero.wingFlash - dt);
         hero.ultFlash = Math.max(0, hero.ultFlash - dt);
+        hero.bloodFlash = Math.max(0, hero.bloodFlash - dt);
         hero.shieldBlockFlash = Math.max(0, hero.shieldBlockFlash - dt);
         if (hero.shieldTimer > 0) {
           hero.shieldTimer -= dt;
@@ -1918,6 +1914,7 @@
           hero.poisonTickCd -= dt;
           if (hero.poisonTickCd <= 0 && hero.poisonTimer > 0.1) {
             hero.poisonTickCd = 99; hero.hp = Math.max(0, hero.hp - 1);
+            hero.bloodFlash = Math.max(hero.bloodFlash, 0.26);
             spawnSparks(hero.x, hero.y - 8, 12, '#84cc16', 145);
             floats.push({ x: hero.x, y: hero.y - 44, text: 'POISON -1', color: '#bef264', life: 0.85, maxLife: 0.85 });
             if (audio) audio.heroHit();
@@ -1927,82 +1924,6 @@
         }
 
         hero.turretAngle = computeAimAngle();
-
-        // Update loyal Blue Saber-Toothed Tiger Army (mimics EVERY movement, jump/glide & attack!)
-        for (const a of allies) {
-          if (!a.alive) {
-            a.respawnTimer -= dt;
-            if (a.respawnTimer <= 0) {
-              a.alive = true; a.hp = a.maxHp; a.invuln = 1.2; a.poisonTimer = 0;
-              a.x = Math.max(28, Math.min(W - 28, hero.x + a.offsetX * hero.facing));
-              a.y = groundY - 24; a.wingFlash = 0.45;
-              spawnSparks(a.x, a.y - 12, 14, '#7dd3fc', 190);
-              floats.push({ x: a.x, y: a.y - 40, text: 'REINFORCED!', color: '#7dd3fc', life: 0.9, maxLife: 0.9 });
-              pushHud();
-            }
-            continue;
-          }
-          a.facing = hero.facing;
-          const desiredX = Math.max(28, Math.min(W - 28, hero.x + a.offsetX * hero.facing));
-          if (a.pounceTime <= 0 && a.scratchTime <= 0) {
-            if (moveX !== 0) {
-              const targetVx = moveX * (a.poisonTimer > 0 ? 205 : 260) + (desiredX - a.x) * 3.2;
-              a.vx = Math.max(-340, Math.min(340, targetVx));
-            } else {
-              a.vx = (desiredX - a.x) * 4.5;
-            }
-          }
-          const aPrevY = a.y;
-          const aGrav = (holdingJump && a.vy > 0 && !a.grounded) ? 430 : 1280;
-          a.vy = Math.min(620, a.vy + aGrav * dt);
-          a.x = Math.min(Math.max(a.x + a.vx * dt, 26), W - 26);
-          a.y += a.vy * dt;
-          a.grounded = false;
-          if (a.vy >= 0 && !(keys['s'] || keys['arrowdown'])) {
-            for (const p of platforms) {
-              if (a.x >= p.x - 10 && a.x <= p.x + p.w + 10 && aPrevY + 24 <= p.y + 8 && a.y + 24 >= p.y) {
-                a.y = p.y - 24; a.vy = 0; a.grounded = true; a.jumpsLeft = 2;
-              }
-            }
-          }
-          if (a.y >= groundY - 24) {
-            a.y = groundY - 24; a.vy = 0; a.grounded = true; a.jumpsLeft = 2;
-          }
-          a.stride += dt * 16;
-          a.invuln = Math.max(0, a.invuln - dt);
-          a.turretRecoil = Math.max(0, a.turretRecoil - dt * 36);
-          a.muzzleFlash = Math.max(0, a.muzzleFlash - dt);
-          a.beamActive = Math.max(0, a.beamActive - dt);
-          a.pounceTime = Math.max(0, a.pounceTime - dt);
-          a.scratchTime = Math.max(0, a.scratchTime - dt);
-          a.wingFlash = Math.max(0, a.wingFlash - dt);
-          a.poisonTimer = Math.max(0, a.poisonTimer - dt);
-
-          // Aim companion turret toward pointer or nearest dragon
-          const aa = allyTurretAnchor(a);
-          if (pointer.active && time - pointer.lastMove < 4.5) {
-            a.turretAngle = Math.atan2(pointer.y - aa.y, pointer.x - aa.x);
-          } else {
-            let best = null, bd = Infinity;
-            for (const d of dragons) {
-              const dist = Math.hypot(d.x - aa.x, d.y - aa.y);
-              if (dist < bd) { bd = dist; best = d; }
-            }
-            a.turretAngle = best ? Math.atan2((best.y - best.r * 0.25) - aa.y, best.x - aa.x) : (a.facing >= 0 ? 0 : Math.PI);
-          }
-
-          if (a.pounceTime > 0) {
-            for (let i = dragons.length - 1; i >= 0; i--) {
-              const d = dragons[i];
-              if (Math.hypot(d.x - (a.x + a.facing * 20), d.y - a.y) < d.r + 28) {
-                a.pounceTime = 0;
-                knockdownDragon(d, a.facing, 1.4);
-                damageDragon(d, i, 1.8 + upgrades.fangs * 0.7, true, null);
-                break;
-              }
-            }
-          }
-        }
 
         if (pointer.down || keys['j'] || keys['z'] || vInput.fireHeld) fireLaserBolt();
 
@@ -2045,10 +1966,13 @@
           if (p.life <= 0 || p.x < -30 || p.x > W + 30 || p.y < -30 || p.y > groundY + 12) { projectiles.splice(i, 1); continue; }
           for (let j = dragons.length - 1; j >= 0; j--) {
             const d = dragons[j];
+            if (p.hitIds && p.hitIds.indexOf(d.id) !== -1) continue;
             if (Math.hypot(p.x - d.x, p.y - d.y) < d.r + 12) {
+              if (p.hitIds) p.hitIds.push(d.id);
               if (d.kind === 'phantom' && d.cloakAlpha < 0.5) d.cloakAlpha = 0.72;
               damageDragon(d, j, p.dmg, false, null);
-              projectiles.splice(i, 1); break;
+              p.hitsLeft = (p.hitsLeft == null ? 1 : p.hitsLeft) - 1;
+              if (p.hitsLeft <= 0) { projectiles.splice(i, 1); break; }
             }
           }
         }
@@ -2164,18 +2088,6 @@
           }
 
           if (Math.hypot(d.x - hero.x, d.y - hero.y) < d.r + 22) damageHero(hero.x, hero.y);
-          for (const a of allies) {
-            if (!a.alive || a.invuln > 0 || a.pounceTime > 0) continue;
-            if (Math.hypot(d.x - a.x, d.y - a.y) < d.r + 18) {
-              if (hero.shieldTimer > 0) {
-                spawnSparks(a.x, a.y - 8, 5, '#bae6fd', 140);
-                continue;
-              }
-              a.hp -= 1; a.invuln = 1.05;
-              spawnSparks(a.x, a.y, 7, '#fb7185', 140);
-              if (a.hp <= 0) { a.alive = false; a.respawnTimer = 4.5; spawnSparks(a.x, a.y, 14, '#7dd3fc', 180); pushHud(); }
-            }
-          }
         }
 
         for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
@@ -2183,22 +2095,6 @@
           if (ep.acid && ep.y >= groundY - 4) { acidPools.push({ x: ep.x, w: 50, life: 2.8 }); spawnSparks(ep.x, groundY - 4, 8, '#a3e635', 110); enemyProjectiles.splice(i, 1); continue; }
           if (ep.x < -30 || ep.x > W + 30 || ep.y < -30 || ep.y > H + 30) { enemyProjectiles.splice(i, 1); continue; }
           if (Math.hypot(ep.x - hero.x, ep.y - hero.y) < ep.r + 22) { damageHero(ep.x, ep.y); enemyProjectiles.splice(i, 1); continue; }
-          let hitAlly = false;
-          for (const a of allies) {
-            if (!a.alive || a.invuln > 0) continue;
-            if (Math.hypot(ep.x - a.x, ep.y - a.y) < ep.r + 18) {
-              hitAlly = true;
-              if (hero.shieldTimer > 0) {
-                spawnSparks(ep.x, ep.y, 7, '#bae6fd', 170);
-                break;
-              }
-              a.hp -= 1; a.invuln = 0.9;
-              spawnSparks(ep.x, ep.y, 6, '#fb7185', 130);
-              if (a.hp <= 0) { a.alive = false; a.respawnTimer = 4.5; spawnSparks(a.x, a.y, 12, '#7dd3fc', 160); pushHud(); }
-              break;
-            }
-          }
-          if (hitAlly) enemyProjectiles.splice(i, 1);
         }
 
         for (let i = acidPools.length - 1; i >= 0; i--) {
@@ -2221,10 +2117,7 @@
             if (dr.kind === 'med') {
               hero.hp = Math.min(hero.maxHp, hero.hp + 3);
               if (hero.poisonTimer > 0) { hero.poisonTimer = 0; if (audio) audio.poisonCure(); }
-              for (const a of allies) {
-                if (a.alive) { a.hp = Math.min(a.maxHp, a.hp + 3); a.poisonTimer = 0; }
-              }
-              floats.push({ x: dr.x, y: dr.y - 16, text: '+3 HP (ARMY)', color: '#4ade80', life: 0.75, maxLife: 0.75 });
+              floats.push({ x: dr.x, y: dr.y - 16, text: '+3 HP', color: '#4ade80', life: 0.75, maxLife: 0.75 });
             } else {
               hero.laserCharge = Math.min(100, hero.laserCharge + 30);
               hero.ultCharge = Math.min(100, hero.ultCharge + 18);
@@ -2239,21 +2132,28 @@
         if (userActed && hintAlpha > 0) hintAlpha = Math.max(0, hintAlpha - dt * 1.1);
       }
 
-      // Effects update
-      for (let i = shockwaves.length - 1; i >= 0; i--) { const sw = shockwaves[i]; sw.life -= dt; sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 12); if (sw.life <= 0) shockwaves.splice(i, 1); }
-      for (let i = bolts.length - 1; i >= 0; i--) { bolts[i].life -= dt; if (bolts[i].life <= 0) bolts.splice(i, 1); }
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i]; p.life -= dt;
-        p.x += p.vx * dt; p.y += p.vy * dt;
-        if (p.grav) p.vy += p.grav * dt;
-        p.vx *= 0.94;
-        if (p.life <= 0) particles.splice(i, 1);
+      // Effects update (frozen while paused)
+      if (mode !== 'paused') {
+        for (let i = shockwaves.length - 1; i >= 0; i--) { const sw = shockwaves[i]; sw.life -= dt; sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 12); if (sw.life <= 0) shockwaves.splice(i, 1); }
+        for (let i = bloodSplashes.length - 1; i >= 0; i--) {
+          const bs = bloodSplashes[i]; bs.life -= dt;
+          bs.r += (bs.maxR - bs.r) * Math.min(1, dt * 14);
+          if (bs.life <= 0) bloodSplashes.splice(i, 1);
+        }
+        for (let i = bolts.length - 1; i >= 0; i--) { bolts[i].life -= dt; if (bolts[i].life <= 0) bolts.splice(i, 1); }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i]; p.life -= dt;
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          if (p.grav) p.vy += p.grav * dt;
+          p.vx *= 0.94;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.life -= dt; f.y -= 28 * dt; if (f.life <= 0) floats.splice(i, 1); }
       }
-      for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.life -= dt; f.y -= 28 * dt; if (f.life <= 0) floats.splice(i, 1); }
 
       // Render frame
       ctx.save();
-      if (shakeTime > 0) {
+      if (mode !== 'paused' && shakeTime > 0) {
         shakeTime -= dt;
         ctx.translate((Math.random() - 0.5) * shakeMag * 2, (Math.random() - 0.5) * shakeMag * 2);
       }
@@ -2330,11 +2230,10 @@
         ctx.restore();
       }
 
-      // Photorealistic Blue Saber-Toothed Tiger Army + Alpha Leader + Hyper Beams
-      drawAllies();
-      drawAllyBeams(dt);
+      // Solo Photorealistic Blue Saber-Toothed Tiger + 5-Gun Spread Hyper Beams + Blood Splashes
       drawHero();
-      drawBeam(dt);
+      drawBloodSplashes();
+      drawBeam(mode === 'playing' ? dt : 0);
 
       // Laser bolts (volumetric glowing rounds)
       for (const p of projectiles) {
@@ -2391,6 +2290,17 @@
         ctx.restore();
       }
 
+      // Crimson edge pulse indicating the tiger is under attack (no tiger transparency)
+      if (hero.bloodFlash > 0) {
+        ctx.save();
+        const redV = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.24, W * 0.5, H * 0.5, W * 0.70);
+        redV.addColorStop(0, 'rgba(220, 38, 38, 0)');
+        redV.addColorStop(1, 'rgba(185, 28, 28, ' + Math.min(0.36, hero.bloodFlash * 0.72).toFixed(2) + ')');
+        ctx.fillStyle = redV;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+
       // Boss health bar
       const boss = dragons.find(function (d) { return d.isBoss; });
       if (boss && mode === 'playing') {
@@ -2414,7 +2324,7 @@
 
       if (hintAlpha > 0.02 && mode === 'playing') {
         ctx.save(); ctx.globalAlpha = hintAlpha;
-        const hint = 'A/D Move • W Jump • Click Laser • E Beam • Q Wing • F Scratch • G Shield • R Nova';
+        const hint = 'A/D Move • W Jump • Click 5-Gun Laser • T Spread/Focus • E Beam • Q Wing • F Scratch • G Shield • R Nova • P Pause';
         ctx.font = '12px system-ui, sans-serif';
         const hw = Math.min(W - 14, ctx.measureText(hint).width + 20);
         ctx.fillStyle = pal.hintBg; ctx.beginPath(); ctx.roundRect(W / 2 - hw / 2, H - 28, hw, 22, 11); ctx.fill();
@@ -2423,6 +2333,7 @@
       }
 
       if (mode === 'upgrade') drawUpgradeOverlay();
+      if (mode === 'paused') drawPauseOverlay();
 
       if (mode === 'gameover' || mode === 'victory') {
         ctx.save(); ctx.fillStyle = pal.overlayBg; ctx.fillRect(0, 0, W, H);
@@ -2445,7 +2356,7 @@
 
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(canvas);
     else window.addEventListener('resize', resize);
-    resize(); initAtmosphere(); initAllies(); startStageWave(); pushHud();
+    resize(); initAtmosphere(); startStageWave(); pushHud();
     rafId = requestAnimationFrame(tick);
 
     return {
@@ -2456,6 +2367,9 @@
       triggerScratch: triggerScratch,
       triggerUltimate: triggerUltimate,
       triggerShield: triggerShield,
+      togglePause: togglePause,
+      setPaused: setPaused,
+      toggleSpreadMode: toggleSpreadMode,
       setMove: function (dir) { vInput.move = dir; if (dir !== 0) userActed = true; },
       setJumpHeld: function (held) {
         if (held && !vInput.jumpHeld) performJump();
@@ -2471,6 +2385,7 @@
         if (rafId) cancelAnimationFrame(rafId);
         window.removeEventListener('keydown', onKeyDown);
         window.removeEventListener('keyup', onKeyUp);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
       }
     };
   }
