@@ -1,4 +1,4 @@
-const CACHE_NAME = 'saber-volt-v2';
+const CACHE_NAME = 'saber-volt-v3';
 
 const PRECACHE_URLS = [
   './',

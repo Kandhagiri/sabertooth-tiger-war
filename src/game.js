@@ -136,6 +136,8 @@
       shieldTimer: 0,
       shieldCd: 0,
       shieldBlockFlash: 0,
+      freezeTimer: 0,
+      freezeCd: 0,
       fireCd: 0,
       turretAngle: 0,
       turretRecoil: 0,
@@ -427,6 +429,10 @@
         shieldActive: hero.shieldTimer > 0,
         shieldLeft: Math.ceil(hero.shieldTimer),
         shieldCdLeft: Math.ceil(hero.shieldCd),
+        freezeReady: hero.freezeCd <= 0 && hero.freezeTimer <= 0,
+        freezeActive: hero.freezeTimer > 0,
+        freezeLeft: Math.ceil(hero.freezeTimer),
+        freezeCdLeft: Math.ceil(hero.freezeCd),
         spreadMode: spreadMode,
         gunCount: getGunCount(),
         poisoned: hero.poisonTimer > 0,
@@ -461,6 +467,7 @@
       hero.vx = 0; hero.vy = 0; hero.facing = 1; hero.grounded = true; hero.jumpsLeft = 2;
       hero.invuln = 0.8; hero.laserCharge = 100; hero.ultCharge = 100; hero.ultFlash = 0;
       hero.shieldTimer = 0; hero.shieldCd = 0; hero.shieldBlockFlash = 0;
+      hero.freezeTimer = 0; hero.freezeCd = 0;
       hero.fireCd = 0; hero.turretRecoil = 0; hero.muzzleFlash = 0;
       vInput.move = 0; vInput.jumpHeld = false; vInput.fireHeld = false;
       hero.beamActive = 0; hero.pounceCd = 0; hero.pounceTime = 0;
@@ -614,6 +621,11 @@
     }
 
     function knockdownDragon(d, knockDir, duration) {
+      if (d.frozen) {
+        d.fallVelX = 0;
+        d.fallVelY = 0;
+        return;
+      }
       if (d.isBoss) {
         d.knockdownTimer = Math.max(d.knockdownTimer || 0, 0.45);
         d.x = Math.min(Math.max(d.x + knockDir * 18, 48), W - 48);
@@ -802,11 +814,45 @@
       pushHud();
     }
 
+    function freezeDragon(d) {
+      d.frozen = true;
+      d.charging = 0;
+      d.telegraph = 0;
+      d.breathTimer = 0;
+      d.breathTelegraph = 0;
+      d.fallVelX = 0;
+      d.fallVelY = 0;
+      if (d.kind === 'phantom') {
+        d.revealTimer = Math.max(d.revealTimer || 0, 29.0);
+        d.cloakAlpha = 1;
+        d.cloakState = 'visible';
+      }
+    }
+
+    function triggerFreeze() {
+      if (mode !== 'playing' || hero.freezeTimer > 0 || hero.freezeCd > 0) return;
+      userActed = true;
+      hero.freezeTimer = 29.0;
+      hero.freezeCd = 0;
+      shockwaves.push({ x: hero.x, y: hero.y - 16, r: 22, maxR: Math.hypot(W, H), life: 0.45, maxLife: 0.45 });
+      for (const ep of enemyProjectiles) spawnSparks(ep.x, ep.y, 7, '#e0f2fe', 170);
+      enemyProjectiles = [];
+      for (const d of dragons) {
+        freezeDragon(d);
+        spawnSparks(d.x, d.y, 12, '#bae6fd', 175);
+      }
+      spawnSparks(hero.x, hero.y - 16, 20, '#e0f2fe', 230);
+      showBanner('FREEZE! 29s', 2.2);
+      floats.push({ x: hero.x, y: hero.y - 62, text: 'FREEZE 29s!', color: '#e0f2fe', life: 1.0, maxLife: 1.0 });
+      if (audio) audio.freezeOn();
+      pushHud();
+    }
+
     function damageDragon(d, idx, amt, ignoreArmor, label, fromUlt) {
       const armored = d.kind === 'brute' && !ignoreArmor;
       d.hp -= armored ? amt * 0.5 : amt;
       d.hitFlash = 0.13;
-      spawnSparks(d.x, d.y, armored ? 6 : 8, armored ? '#e2e8f0' : '#a3e635', armored ? 150 : 185, 220);
+      spawnSparks(d.x, d.y, armored ? 6 : 8, d.frozen ? '#bae6fd' : (armored ? '#e2e8f0' : '#a3e635'), armored ? 150 : 185, 220);
       if (label) floats.push({ x: d.x, y: d.y - d.r - 14, text: label, color: fromUlt ? '#fde047' : '#67e8f9', life: 0.72, maxLife: 0.72 });
       if (d.hp <= 0) defeatDragon(d, idx, fromUlt);
       else if (audio && Math.random() < 0.5) audio.dragonHit();
@@ -824,6 +870,10 @@
         poisonClouds.push({ x: d.x, y: Math.min(d.y, groundY - 22), r: 46, life: 2.6, maxLife: 2.6 });
       }
       spawnDust(d.x, Math.min(d.y + 10, groundY + 2), d.isBoss ? 24 : 10, 0);
+      if (d.frozen) {
+        spawnSparks(d.x, d.y, d.isBoss ? 44 : 20, '#e0f2fe', d.isBoss ? 290 : 230, 210);
+        if (audio) audio.iceShatter();
+      }
       spawnSparks(d.x, d.y, d.isBoss ? 50 : 20, '#84cc16', d.isBoss ? 300 : 220, 180);
       spawnSparks(d.x, d.y, d.isBoss ? 34 : 12, '#67e8f9', 240);
       floats.push({
@@ -867,6 +917,8 @@
       if (choice.id !== 'armor') hero.hp = Math.min(hero.maxHp, hero.hp + 6);
       hero.laserCharge = 100;
       hero.shieldCd = 0;
+      hero.freezeTimer = 0;
+      hero.freezeCd = 0;
       if (audio) audio.upgrade();
       stage += 1; mode = 'playing';
       dragons = []; enemyProjectiles = []; acidPools = []; poisonClouds = [];
@@ -913,6 +965,11 @@
           phase: Math.random() * 6, hitFlash: 0, knockdownTimer: 0, facing: fromRight ? -1 : 1
         });
       }
+      if (hero.freezeTimer > 0 && dragons.length > 0) {
+        const nd = dragons[dragons.length - 1];
+        nd.x = Math.min(Math.max(nd.x, 72), W - 72);
+        freezeDragon(nd);
+      }
     }
 
     function spawnBoss() {
@@ -928,6 +985,10 @@
         hp: Math.round(baseHp * hpMult), maxHp: Math.round(baseHp * hpMult), sp: 62,
         attackCd: 1.8, breathTimer: 0, breathTelegraph: 0, hitFlash: 0, knockdownTimer: 0, facing: -1
       };
+      if (hero.freezeTimer > 0) {
+        b.x = Math.max(W * 0.65, W - 135);
+        freezeDragon(b);
+      }
       dragons.push(b);
       showBanner('BOSS: ' + b.name + '!', 2.6);
       shakeTime = 0.34; shakeMag = 6;
@@ -1046,6 +1107,7 @@
         if (k === 'f' || k === 'v') triggerScratch();
         if (k === 'r') triggerUltimate();
         if (k === 'g') triggerShield();
+        if (k === 'b') triggerFreeze();
       }
       keys[k] = true;
     }
@@ -1460,7 +1522,7 @@
       const sz = dragonSize(d);
       const isFlyer = d.kind === 'wyvern';
       const knocked = d.knockdownTimer > 0 && !d.isBoss;
-      const hoverBob = isFlyer && !knocked ? Math.sin(time * 5 + d.phase) * 5 : 0;
+      const hoverBob = isFlyer && !knocked && !d.frozen ? Math.sin(time * 5 + d.phase) * 5 : 0;
 
       // Ground contact AO shadow scaled by altitude above jungle floor!
       const alt = Math.max(0, groundY - (d.y + d.r));
@@ -1477,11 +1539,11 @@
       if (d.kind === 'phantom') {
         ctx.globalAlpha = Math.max(0.10, d.cloakAlpha == null ? 1 : d.cloakAlpha);
       }
-      if (knocked) {
+      if (knocked && !d.frozen) {
         ctx.rotate(Math.PI * 0.92 * (d.facing < 0 ? 1 : -1));
-      } else if (d.knockdownTimer > 0 && d.isBoss) {
+      } else if (d.knockdownTimer > 0 && d.isBoss && !d.frozen) {
         ctx.rotate(0.10 * Math.sin(time * 34));
-      } else if (d.kind === 'stalker' || d.kind === 'brute') {
+      } else if ((d.kind === 'stalker' || d.kind === 'brute') && !d.frozen) {
         // Subtle heavy stride tilt
         ctx.rotate(Math.sin(time * (d.charging > 0 ? 18 : 10) + d.phase) * 0.035);
       }
@@ -1539,6 +1601,36 @@
         ctx.setLineDash([]);
         ctx.restore();
       }
+
+      // Translucent crystalline ice block encasing frozen opponents!
+      if (d.frozen) {
+        const iw = sz.w * 0.94;
+        const ih = sz.h * 1.02;
+        const blink = hero.freezeTimer < 3.0 && Math.floor(hero.freezeTimer * 8) % 2 === 0;
+        ctx.save();
+        ctx.globalAlpha = blink ? 0.55 : 0.85;
+        const ig = ctx.createLinearGradient(-iw * 0.5, -ih * 0.56, iw * 0.5, ih * 0.46);
+        ig.addColorStop(0, 'rgba(224, 242, 254, 0.50)');
+        ig.addColorStop(0.45, 'rgba(125, 211, 252, 0.28)');
+        ig.addColorStop(1, 'rgba(14, 165, 233, 0.44)');
+        ctx.fillStyle = ig;
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.95)';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.roundRect(-iw * 0.5, -ih * 0.56, iw, ih, 10);
+        ctx.fill();
+        ctx.stroke();
+        // Diagonal specular crystal glint
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-iw * 0.34, -ih * 0.42);
+        ctx.lineTo(-iw * 0.08, -ih * 0.14);
+        ctx.moveTo(-iw * 0.24, -ih * 0.46);
+        ctx.lineTo(iw * 0.14, -ih * 0.06);
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.restore();
 
       // Non-boss compact HP bar
@@ -1569,7 +1661,7 @@
 
     function drawPhantomBeams() {
       for (const d of dragons) {
-        if (d.kind !== 'phantom' || d.knockdownTimer > 0) continue;
+        if (d.kind !== 'phantom' || d.knockdownTimer > 0 || d.frozen) continue;
         const sz = dragonSize(d);
         const mx = d.x + d.facing * sz.w * 0.43;
         const my = d.y - sz.h * 0.10;
@@ -1896,6 +1988,19 @@
         } else if (hero.shieldCd > 0) {
           hero.shieldCd = Math.max(0, hero.shieldCd - dt);
         }
+        if (hero.freezeTimer > 0) {
+          hero.freezeTimer -= dt;
+          if (hero.freezeTimer <= 0) {
+            hero.freezeTimer = 0;
+            hero.freezeCd = 18.0;
+            for (const d of dragons) d.frozen = false;
+            if (audio) audio.freezeOff();
+            floats.push({ x: hero.x, y: hero.y - 54, text: 'FREEZE ENDED', color: '#bae6fd', life: 0.9, maxLife: 0.9 });
+            pushHud();
+          }
+        } else if (hero.freezeCd > 0) {
+          hero.freezeCd = Math.max(0, hero.freezeCd - dt);
+        }
         hero.laserCharge = Math.min(100, hero.laserCharge + (6.5 + upgrades.beam * 3.5) * dt);
         hero.ultCharge = Math.min(100, hero.ultCharge + 3.2 * dt);
 
@@ -1979,6 +2084,7 @@
 
         for (let i = dragons.length - 1; i >= 0; i--) {
           const d = dragons[i]; d.hitFlash = Math.max(0, d.hitFlash - dt);
+          if (d.frozen) continue;
           if (d.knockdownTimer > 0) {
             d.knockdownTimer = Math.max(0, d.knockdownTimer - dt);
             if (!d.isBoss) {
@@ -2290,6 +2396,17 @@
         ctx.restore();
       }
 
+      // Subtle frost atmosphere wash while Freeze power is active
+      if (hero.freezeTimer > 0) {
+        ctx.save();
+        const fV = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.25, W * 0.5, H * 0.5, W * 0.72);
+        fV.addColorStop(0, 'rgba(186, 230, 253, 0.04)');
+        fV.addColorStop(1, 'rgba(56, 189, 248, 0.26)');
+        ctx.fillStyle = fV;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+
       // Crimson edge pulse indicating the tiger is under attack (no tiger transparency)
       if (hero.bloodFlash > 0) {
         ctx.save();
@@ -2313,7 +2430,22 @@
         ctx.fillRect(bx, 28, bw * Math.max(0, boss.hp / boss.maxHp), 7);
       }
 
-      if (bannerTimer > 0 && mode === 'playing' && !boss) {
+      if (hero.freezeTimer > 0 && mode === 'playing') {
+        const fy = boss ? 46 : 12;
+        ctx.save();
+        ctx.font = 'bold 13px system-ui, sans-serif';
+        const fTxt = '❄ FROZEN  ' + hero.freezeTimer.toFixed(1) + 's';
+        const fw = Math.min(W - 24, ctx.measureText(fTxt).width + 28);
+        ctx.fillStyle = 'rgba(8, 47, 73, 0.86)';
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(W / 2 - fw / 2, fy, fw, 26, 13); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e0f2fe'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(fTxt, W / 2, fy + 13);
+        ctx.restore();
+      }
+
+      if (bannerTimer > 0 && mode === 'playing' && !boss && hero.freezeTimer <= 0) {
         ctx.save(); ctx.globalAlpha = Math.min(1, bannerTimer * 1.4);
         ctx.font = 'bold 14px system-ui, sans-serif';
         const tw = Math.min(W - 24, ctx.measureText(bannerText).width + 28);
@@ -2324,7 +2456,7 @@
 
       if (hintAlpha > 0.02 && mode === 'playing') {
         ctx.save(); ctx.globalAlpha = hintAlpha;
-        const hint = 'A/D Move • W Jump • Click 5-Gun Laser • T Spread/Focus • E Beam • Q Wing • F Scratch • G Shield • R Nova • P Pause';
+        const hint = 'A/D Move • W Jump • Click 5-Gun Laser • T Spread • E Beam • Q Wing • F Scratch • B Freeze • G Shield • R Nova • P Pause';
         ctx.font = '12px system-ui, sans-serif';
         const hw = Math.min(W - 14, ctx.measureText(hint).width + 20);
         ctx.fillStyle = pal.hintBg; ctx.beginPath(); ctx.roundRect(W / 2 - hw / 2, H - 28, hw, 22, 11); ctx.fill();
@@ -2367,6 +2499,7 @@
       triggerScratch: triggerScratch,
       triggerUltimate: triggerUltimate,
       triggerShield: triggerShield,
+      triggerFreeze: triggerFreeze,
       togglePause: togglePause,
       setPaused: setPaused,
       toggleSpreadMode: toggleSpreadMode,

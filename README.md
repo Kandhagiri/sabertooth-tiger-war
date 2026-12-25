@@ -45,6 +45,7 @@ This project is a ready-to-host **Progressive Web App (PWA)** (`manifest.webmani
 | Saber-Tooth Pounce (breaks armor, knocks down & refills laser charge) | `X`, `K`, or **Pounce** button |
 | Storm Nova Ultimate (wipes out 5+ dragons on screen, clears poison & chunks bosses) | `R`, or **⚡ Storm Nova** button |
 | Invisible Armor Shield (shields you for 6s) | `G`, or **🛡 Shield** button |
+| Freeze Opponents (freezes all dragons in place for 29s) | `B`, or **❄ Freeze** button |
 | Pause / Resume game | `P`, `Esc`, **⏸ Pause** button, or in-screen top-right `⏸` button (auto-pauses when switching tabs/apps) |
 | Pick upgrade between stages | Click card or press `1`, `2`, `3` |
 | Toggle fullscreen | **⛶ Fullscreen** button (`Esc` to exit) |
@@ -55,6 +56,7 @@ This project is a ready-to-host **Progressive Web App (PWA)** (`manifest.webmani
 - **Solo 5-Gun Spread Laser Turret (`T` to toggle Spread/Focus):** One fully solid Blue Saber-Toothed Tiger commands a 5-barrel spread array for both rapid Laser bolts and Hyper Laser Beam barrages—toggle anytime between wide fan **Spread** and concentrated **Focus** fire, and upgrade to **7-Gun Mega Spread** and **Piercing Spread Bolts** between stages.
 - **Pause / Resume (`P` / `Esc`):** Freeze combat cleanly on desktop or iPad (with automatic pause when switching tabs/apps).
 - **Blood Splash Damage Feedback:** Taking a hit renders a crisp crimson splash burst and splatter ring around your tiger without turning the tiger transparent.
+- **Cryogenic Freeze Power (`B`):** Encases every opponent (including newly spawned dragons and cloaked Phantom Venom-Drakes) in solid ice right where they stand for **29 seconds**, clearing active enemy projectiles so you can finish them off cleanly (18s cooldown after ending).
 - **Invisible Armor Shield (`G`):** Wraps your tiger in a translucent refractive armor shell for **6 seconds**—blocking 100% of attacks, projectiles, acid, and poison while nudging nearby dragons back so you can escape safely (12s cooldown).
 - **Storm Nova Ultimate (`R`):** Calls down sky-to-ground thunderbolts and a screen-wide electric shockwave that obliterates all non-boss mutant dragons on screen at once (5+ multi-KOs), clears poison/acid hazards, cures poison, and chunks bosses for 40% HP.
 - **Photorealistic VFX Sprites & Multi-Stage Worlds:** Movie-grade cutout sprites and 3 distinct stage backdrops in `assets/sprites/` (`jungle_bg.jpg` Emerald Canopy Front, `jungle_bg_2.jpg` Ancient Temple Ruins, `jungle_bg_3.jpg` Mutagen Volcano Clearing—each with matching platforms & atmosphere—plus `hero_tiger.png`, `dragon_stalker.png`, `dragon_wyvern.png`, `dragon_phantom.png`, `dragon_brute.png`, and `dragon_boss.png`).

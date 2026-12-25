@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/icon-180.png" />
   <link rel="icon" type="image/png" href="./assets/icons/icon-192.png" />
   <title>Saber Volt: Jungle War</title>
-  <link rel="stylesheet" href="./styles.css?v=11" />
+  <link rel="stylesheet" href="./styles.css?v=12" />
 </head>
 <body>
   <main class="app-shell">
@@ -53,6 +53,7 @@
           <button id="pounceBtn" class="btn secondary desk-only" type="button">Pounce (X)</button>
           <button id="ultBtn" class="btn ult desk-only" type="button">⚡ Storm Nova (R)</button>
           <button id="shieldBtn" class="btn shield desk-only" type="button">🛡 Shield (G)</button>
+          <button id="freezeBtn" class="btn freeze desk-only" type="button">❄ Freeze (B)</button>
           <button id="pauseBtn" class="btn secondary pause" type="button">⏸ Pause (P)</button>
           <button id="resetBtn" class="btn secondary" type="button">Reset</button>
           <button id="fullscreenBtn" class="btn primary" type="button">⛶ Fullscreen</button>
@@ -76,6 +77,7 @@
             <div class="touch-row">
               <button id="tBeam" class="touch-btn t-power" type="button">⚡<small>Beam</small></button>
               <button id="tWing" class="touch-btn t-power" type="button">⚡<small>Wing</small></button>
+              <button id="tFreeze" class="touch-btn t-power t-freeze" type="button">❄<small>Freeze</small></button>
               <button id="tShield" class="touch-btn t-power t-shield" type="button">🛡<small>Shield</small></button>
               <button id="tUlt" class="touch-btn t-power t-ult" type="button">★<small>Nova</small></button>
             </div>
@@ -101,12 +103,13 @@
       <span><kbd>X</kbd>: Saber Pounce</span>
       <span><kbd>R</kbd>: Storm Nova Ultimate</span>
       <span><kbd>G</kbd>: Invisible Armor Shield (6s)</span>
+      <span><kbd>B</kbd>: Freeze Opponents (29s)</span>
       <span><kbd>P</kbd> / <kbd>Esc</kbd>: Pause</span>
     </footer>
   </main>
 
-  <script src="./src/audio.js?v=11"></script>
-  <script src="./src/game.js?v=11"></script>
+  <script src="./src/audio.js?v=12"></script>
+  <script src="./src/game.js?v=12"></script>
   <script>
     (function () {
       const stageBadge = document.getElementById('stageBadge');
@@ -124,6 +127,7 @@
       const pounceBtn = document.getElementById('pounceBtn');
       const ultBtn = document.getElementById('ultBtn');
       const shieldBtn = document.getElementById('shieldBtn');
+      const freezeBtn = document.getElementById('freezeBtn');
       const pauseBtn = document.getElementById('pauseBtn');
       const soundBtn = document.getElementById('soundBtn');
       const themeBtn = document.getElementById('themeBtn');
@@ -145,6 +149,7 @@
       const tPounce = document.getElementById('tPounce');
       const tBeam = document.getElementById('tBeam');
       const tWing = document.getElementById('tWing');
+      const tFreeze = document.getElementById('tFreeze');
       const tShield = document.getElementById('tShield');
       const tUlt = document.getElementById('tUlt');
 
@@ -196,6 +201,9 @@
           shieldBtn.disabled = !state.shieldReady && !state.shieldActive;
           shieldBtn.classList.toggle('active', state.shieldActive);
           shieldBtn.textContent = state.shieldActive ? ('🛡 ' + state.shieldLeft + 's') : (state.shieldReady ? '🛡 Shield (G)' : ('🛡 ' + state.shieldCdLeft + 's'));
+          freezeBtn.disabled = !state.freezeReady && !state.freezeActive;
+          freezeBtn.classList.toggle('active', state.freezeActive);
+          freezeBtn.textContent = state.freezeActive ? ('❄ ' + state.freezeLeft + 's') : (state.freezeReady ? '❄ Freeze (B)' : ('❄ ' + state.freezeCdLeft + 's'));
           pauseBtn.disabled = state.mode !== 'playing' && state.mode !== 'paused';
           pauseBtn.classList.toggle('active', state.paused);
           pauseBtn.textContent = state.paused ? '▶ Resume (P)' : '⏸ Pause (P)';
@@ -211,6 +219,9 @@
           tShield.disabled = !state.shieldReady && !state.shieldActive;
           tShield.classList.toggle('active', state.shieldActive);
           tShield.innerHTML = state.shieldActive ? ('🛡<small>' + state.shieldLeft + 's</small>') : (state.shieldReady ? '🛡<small>Shield</small>' : ('🛡<small>' + state.shieldCdLeft + 's</small>'));
+          tFreeze.disabled = !state.freezeReady && !state.freezeActive;
+          tFreeze.classList.toggle('active', state.freezeActive);
+          tFreeze.innerHTML = state.freezeActive ? ('❄<small>' + state.freezeLeft + 's</small>') : (state.freezeReady ? '❄<small>Freeze</small>' : ('❄<small>' + state.freezeCdLeft + 's</small>'));
           tUlt.disabled = !state.ultReady;
           tUlt.classList.toggle('ready', state.ultReady);
           tUlt.innerHTML = state.ultReady ? '★<small>Nova</small>' : ('★<small>' + state.ultCharge + '%</small>');
@@ -224,6 +235,7 @@
       pounceBtn.addEventListener('click', function () { this.blur(); game.triggerPounce(); canvasEl.focus(); });
       ultBtn.addEventListener('click', function () { this.blur(); game.triggerUltimate(); canvasEl.focus(); });
       shieldBtn.addEventListener('click', function () { this.blur(); game.triggerShield(); canvasEl.focus(); });
+      freezeBtn.addEventListener('click', function () { this.blur(); game.triggerFreeze(); canvasEl.focus(); });
       pauseBtn.addEventListener('click', function () { this.blur(); game.togglePause(); canvasEl.focus(); });
       resetBtn.addEventListener('click', function () { this.blur(); game.reset(); canvasEl.focus(); });
 
@@ -299,6 +311,7 @@
       bindTap(tPounce, function () { game.triggerPounce(); });
       bindTap(tBeam, function () { game.fireBeam(); });
       bindTap(tWing, function () { game.triggerWingBurst(); });
+      bindTap(tFreeze, function () { game.triggerFreeze(); });
       bindTap(tShield, function () { game.triggerShield(); });
       bindTap(tUlt, function () { game.triggerUltimate(); });
 

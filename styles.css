@@ -222,6 +222,27 @@ button.btn.pause.active {
   box-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
 }
 
+button.btn.freeze {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.48), rgba(186, 230, 253, 0.35));
+  border-color: rgba(224, 242, 254, 0.85);
+  color: #f0f9ff;
+  box-shadow: 0 0 12px rgba(125, 211, 252, 0.35);
+}
+
+button.btn.freeze.active {
+  background: linear-gradient(135deg, #38bdf8, #e0f2fe);
+  border-color: #ffffff;
+  color: #082f49;
+  box-shadow: 0 0 18px rgba(186, 230, 253, 0.85);
+}
+
+button.btn.freeze:disabled {
+  background: rgba(30, 41, 59, 0.72);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.35);
+  box-shadow: none;
+}
+
 button.btn.secondary {
   background: rgba(30, 41, 59, 0.7);
   border-color: rgba(148, 163, 184, 0.35);
@@ -457,6 +478,18 @@ html.touch-ui .controls-bar {
   background: rgba(14, 116, 144, 0.72);
   border-color: rgba(103, 232, 249, 0.9);
   box-shadow: 0 0 14px rgba(34, 211, 238, 0.4);
+}
+
+.touch-btn.t-freeze {
+  border-color: rgba(224, 242, 254, 0.86);
+  background: rgba(14, 116, 144, 0.56);
+}
+
+.touch-btn.t-freeze.active {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.9), rgba(224, 242, 254, 0.92));
+  color: #082f49;
+  border-color: #ffffff;
+  box-shadow: 0 0 18px rgba(186, 230, 253, 0.88);
 }
 
 .touch-btn.t-pause {

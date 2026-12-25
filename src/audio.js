@@ -155,6 +155,18 @@
       },
       modeSwitch: function () {
         tone('triangle', 640, 920, 0.08, 0.05);
+      },
+      freezeOn: function () {
+        tone('sine', 1200, 1760, 0.24, 0.08);
+        tone('triangle', 880, 1480, 0.34, 0.06);
+        noiseBurst(0.28, 3200, 0.065);
+      },
+      freezeOff: function () {
+        tone('sine', 960, 420, 0.2, 0.055);
+      },
+      iceShatter: function () {
+        tone('triangle', 1500, 620, 0.14, 0.06);
+        noiseBurst(0.14, 3800, 0.055);
       }
     };
   }
