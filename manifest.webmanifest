@@ -1,0 +1,25 @@
+{
+  "name": "Saber Volt: Jungle War",
+  "short_name": "Saber Volt",
+  "description": "Command a Blue Saber-Toothed Tiger army with electric wings and back-mounted laser turrets against Mutant Dragons.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#050c0d",
+  "theme_color": "#081b1a",
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

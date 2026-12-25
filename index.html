@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Saber Volt" />
+  <meta name="theme-color" content="#081b1a" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/icon-180.png" />
+  <link rel="icon" type="image/png" href="./assets/icons/icon-192.png" />
+  <title>Saber Volt: Jungle War</title>
+  <link rel="stylesheet" href="./styles.css?v=10" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="game-header">
+      <div class="brand">
+        <h1>Saber Volt: Jungle War</h1>
+        <p>Blue Saber-Toothed Tiger with electric wings &amp; back-mounted laser turret vs. Mutant Dragons</p>
+      </div>
+      <div class="hud-actions">
+        <button id="touchToggleBtn" class="btn secondary" type="button">Touch Pad: Off</button>
+        <button id="themeBtn" class="btn secondary" type="button">Theme: Night</button>
+        <button id="soundBtn" class="btn secondary" type="button">Sound: Off</button>
+      </div>
+    </header>
+
+    <div id="gameContainer" class="game-container">
+      <section class="hud-bar" aria-label="Game status and actions">
+        <div class="hud-stats">
+          <span id="stageBadge" class="stat-pill">Stage 1</span>
+          <span id="armyBadge" class="stat-pill">Army: 5/5</span>
+          <span id="koBadge" class="stat-pill">KO: 0</span>
+          <span id="scoreBadge" class="stat-pill">Score: 0</span>
+          <div class="meter" aria-label="Hero HP">
+            <span>HP</span>
+            <div class="meter-track"><div id="hpFill" class="meter-fill hp" style="width: 100%;"></div></div>
+            <span id="hpText" class="stat-pill">30/30</span>
+          </div>
+          <div class="meter" aria-label="Laser Charge">
+            <span>Laser</span>
+            <div class="meter-track"><div id="laserFill" class="meter-fill laser" style="width: 100%;"></div></div>
+            <span id="laserText" class="stat-pill">100%</span>
+          </div>
+        </div>
+        <div class="hud-actions">
+          <button id="beamBtn" class="btn primary desk-only" type="button">Laser Beam (E)</button>
+          <button id="wingBtn" class="btn desk-only" type="button">Wing Burst (Q)</button>
+          <button id="scratchBtn" class="btn desk-only" type="button">Scratch (F)</button>
+          <button id="pounceBtn" class="btn secondary desk-only" type="button">Pounce (X)</button>
+          <button id="ultBtn" class="btn ult desk-only" type="button">⚡ Storm Nova (R)</button>
+          <button id="shieldBtn" class="btn shield desk-only" type="button">🛡 Shield (G)</button>
+          <button id="resetBtn" class="btn secondary" type="button">Reset</button>
+          <button id="fullscreenBtn" class="btn primary" type="button">⛶ Fullscreen</button>
+        </div>
+      </section>
+
+      <div class="stage-wrap">
+        <canvas id="gameCanvas" tabindex="0"></canvas>
+
+        <!-- In-screen multi-touch thumb controls for iPad & touch devices -->
+        <div id="touchOverlay" class="touch-overlay" aria-label="On-screen game controls">
+          <div class="touch-left">
+            <button id="tJump" class="touch-btn t-move" type="button" aria-label="Jump and Glide">▲<small>Jump</small></button>
+            <div class="touch-dpad">
+              <button id="tLeft" class="touch-btn t-move" type="button" aria-label="Run Left">◀</button>
+              <button id="tRight" class="touch-btn t-move" type="button" aria-label="Run Right">▶</button>
+            </div>
+          </div>
+          <div class="touch-right">
+            <div class="touch-row">
+              <button id="tBeam" class="touch-btn t-power" type="button">⚡<small>Beam</small></button>
+              <button id="tWing" class="touch-btn t-power" type="button">⚡<small>Wing</small></button>
+              <button id="tShield" class="touch-btn t-power t-shield" type="button">🛡<small>Shield</small></button>
+              <button id="tUlt" class="touch-btn t-power t-ult" type="button">★<small>Nova</small></button>
+            </div>
+            <div class="touch-row">
+              <button id="tPounce" class="touch-btn t-power" type="button">⤞<small>Pounce</small></button>
+              <button id="tScratch" class="touch-btn t-primary t-scratch" type="button">🐾<small>Scratch</small></button>
+              <button id="tFire" class="touch-btn t-primary t-fire" type="button">◎<small>Laser</small></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="controls-bar">
+      <span><kbd>A</kbd>/<kbd>D</kbd> or Arrows: Run</span>
+      <span><kbd>W</kbd>/<kbd>Space</kbd>: Jump, Double-Jump &amp; Wing Glide</span>
+      <span><kbd>Click</kbd> / <kbd>J</kbd>: Back Turret Laser</span>
+      <span><kbd>Right-Click</kbd> / <kbd>E</kbd>: Hyper Beam</span>
+      <span><kbd>Q</kbd>: Wing Burst / Cure Poison</span>
+      <span><kbd>F</kbd>: Claw Scratch (Knockdown)</span>
+      <span><kbd>X</kbd>: Saber Pounce</span>
+      <span><kbd>R</kbd>: Storm Nova Ultimate (Wipes 5+ Dragons)</span>
+      <span><kbd>G</kbd>: Invisible Armor Shield (Protects Army 6s)</span>
+    </footer>
+  </main>
+
+  <script src="./src/audio.js?v=10"></script>
+  <script src="./src/game.js?v=10"></script>
+  <script>
+    (function () {
+      const stageBadge = document.getElementById('stageBadge');
+      const armyBadge = document.getElementById('armyBadge');
+      const koBadge = document.getElementById('koBadge');
+      const scoreBadge = document.getElementById('scoreBadge');
+      const hpFill = document.getElementById('hpFill');
+      const hpText = document.getElementById('hpText');
+      const laserFill = document.getElementById('laserFill');
+      const laserText = document.getElementById('laserText');
+      const beamBtn = document.getElementById('beamBtn');
+      const wingBtn = document.getElementById('wingBtn');
+      const scratchBtn = document.getElementById('scratchBtn');
+      const pounceBtn = document.getElementById('pounceBtn');
+      const ultBtn = document.getElementById('ultBtn');
+      const shieldBtn = document.getElementById('shieldBtn');
+      const soundBtn = document.getElementById('soundBtn');
+      const themeBtn = document.getElementById('themeBtn');
+      const touchToggleBtn = document.getElementById('touchToggleBtn');
+      const touchOverlay = document.getElementById('touchOverlay');
+      const resetBtn = document.getElementById('resetBtn');
+      const fullscreenBtn = document.getElementById('fullscreenBtn');
+      const gameContainer = document.getElementById('gameContainer');
+      const canvasEl = document.getElementById('gameCanvas');
+
+      // In-screen touch shortcuts
+      const tLeft = document.getElementById('tLeft');
+      const tRight = document.getElementById('tRight');
+      const tJump = document.getElementById('tJump');
+      const tFire = document.getElementById('tFire');
+      const tScratch = document.getElementById('tScratch');
+      const tPounce = document.getElementById('tPounce');
+      const tBeam = document.getElementById('tBeam');
+      const tWing = document.getElementById('tWing');
+      const tShield = document.getElementById('tShield');
+      const tUlt = document.getElementById('tUlt');
+
+      const isTouchDevice = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 0);
+      let touchUiEnabled = isTouchDevice;
+      function syncTouchUi() {
+        document.documentElement.classList.toggle('touch-ui', touchUiEnabled);
+        touchToggleBtn.textContent = touchUiEnabled ? 'Touch Pad: On' : 'Touch Pad: Off';
+        setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 40);
+      }
+      syncTouchUi();
+
+      const audio = window.createJungleAudio();
+      let lightMode = false;
+
+      const game = window.createJungleWarGame({
+        canvas: document.getElementById('gameCanvas'),
+        audio: audio,
+        isLight: lightMode,
+        onHudUpdate: function (state) {
+          stageBadge.textContent = (state.endless ? 'Endless ' : 'Stage ') + state.stage + ' · W' + state.wave;
+          armyBadge.textContent = 'Army: ' + state.armyAlive + '/' + state.armyTotal;
+          koBadge.textContent = 'KO: ' + state.ko;
+          scoreBadge.textContent = 'Score: ' + state.score;
+          const hpPct = Math.max(0, Math.min(100, (state.hp / state.maxHp) * 100));
+          hpFill.style.width = hpPct + '%';
+          hpFill.className = 'meter-fill hp' + (hpPct <= 25 ? ' low' : (hpPct <= 50 ? ' mid' : ''));
+          hpText.textContent = state.hp + '/' + state.maxHp;
+          laserFill.style.width = state.laserCharge + '%';
+          laserText.textContent = state.laserCharge + '%';
+          beamBtn.disabled = !state.beamReady && !state.beamActive;
+          beamBtn.textContent = state.beamActive ? 'Firing Beam!' : 'Laser Beam (E)';
+          wingBtn.disabled = !state.wingReady;
+          scratchBtn.disabled = !state.scratchReady;
+          wingBtn.textContent = state.poisoned ? 'Cure! (Q)' : 'Wing Burst (Q)';
+          ultBtn.disabled = !state.ultReady;
+          ultBtn.textContent = state.ultReady ? '⚡ Storm Nova (R)' : ('⚡ Ult ' + state.ultCharge + '%');
+          shieldBtn.disabled = !state.shieldReady && !state.shieldActive;
+          shieldBtn.classList.toggle('active', state.shieldActive);
+          shieldBtn.textContent = state.shieldActive ? ('🛡 ' + state.shieldLeft + 's') : (state.shieldReady ? '🛡 Shield (G)' : ('🛡 ' + state.shieldCdLeft + 's'));
+
+          // Sync in-screen touch overlay states & hide cleanly on upgrade/gameover cards
+          touchOverlay.classList.toggle('hidden-mode', state.mode !== 'playing');
+          tBeam.disabled = !state.beamReady && !state.beamActive;
+          tWing.disabled = !state.wingReady;
+          tWing.innerHTML = state.poisoned ? '✚<small>Cure</small>' : '⚡<small>Wing</small>';
+          tScratch.disabled = !state.scratchReady;
+          tShield.disabled = !state.shieldReady && !state.shieldActive;
+          tShield.classList.toggle('active', state.shieldActive);
+          tShield.innerHTML = state.shieldActive ? ('🛡<small>' + state.shieldLeft + 's</small>') : (state.shieldReady ? '🛡<small>Shield</small>' : ('🛡<small>' + state.shieldCdLeft + 's</small>'));
+          tUlt.disabled = !state.ultReady;
+          tUlt.classList.toggle('ready', state.ultReady);
+          tUlt.innerHTML = state.ultReady ? '★<small>Nova</small>' : ('★<small>' + state.ultCharge + '%</small>');
+        }
+      });
+
+      beamBtn.addEventListener('click', function () { this.blur(); game.fireBeam(); canvasEl.focus(); });
+      wingBtn.addEventListener('click', function () { this.blur(); game.triggerWingBurst(); canvasEl.focus(); });
+      scratchBtn.addEventListener('click', function () { this.blur(); game.triggerScratch(); canvasEl.focus(); });
+      pounceBtn.addEventListener('click', function () { this.blur(); game.triggerPounce(); canvasEl.focus(); });
+      ultBtn.addEventListener('click', function () { this.blur(); game.triggerUltimate(); canvasEl.focus(); });
+      shieldBtn.addEventListener('click', function () { this.blur(); game.triggerShield(); canvasEl.focus(); });
+      resetBtn.addEventListener('click', function () { this.blur(); game.reset(); canvasEl.focus(); });
+
+      soundBtn.addEventListener('click', function () {
+        this.blur();
+        const next = !audio.isEnabled();
+        game.setSoundEnabled(next);
+        soundBtn.textContent = next ? 'Sound: On' : 'Sound: Off';
+        canvasEl.focus();
+      });
+
+      themeBtn.addEventListener('click', function () {
+        this.blur();
+        lightMode = !lightMode;
+        document.body.classList.toggle('light-mode', lightMode);
+        game.setTheme(lightMode);
+        themeBtn.textContent = lightMode ? 'Theme: Daylight' : 'Theme: Night';
+        canvasEl.focus();
+      });
+
+      touchToggleBtn.addEventListener('click', function () {
+        this.blur();
+        touchUiEnabled = !touchUiEnabled;
+        syncTouchUi();
+        canvasEl.focus();
+      });
+
+      function bindHold(el, onChange) {
+        let activeId = null;
+        function down(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          activeId = e.pointerId;
+          try { el.setPointerCapture(e.pointerId); } catch (_) {}
+          el.classList.add('pressed');
+          onChange(true);
+        }
+        function up(e) {
+          if (activeId !== null && e.pointerId !== activeId && e.type !== 'pointercancel') return;
+          e.preventDefault();
+          e.stopPropagation();
+          activeId = null;
+          el.classList.remove('pressed');
+          onChange(false);
+        }
+        el.addEventListener('pointerdown', down);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+        el.addEventListener('lostpointercapture', up);
+      }
+
+      function bindTap(el, action) {
+        el.addEventListener('pointerdown', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          el.classList.add('pressed');
+          action();
+          setTimeout(function () { el.classList.remove('pressed'); }, 120);
+        });
+        el.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); });
+      }
+
+      let leftHeld = false, rightHeld = false;
+      function syncMove() {
+        game.setMove((rightHeld ? 1 : 0) - (leftHeld ? 1 : 0));
+      }
+      bindHold(tLeft, function (h) { leftHeld = h; syncMove(); });
+      bindHold(tRight, function (h) { rightHeld = h; syncMove(); });
+      bindHold(tJump, function (h) { game.setJumpHeld(h); });
+      bindHold(tFire, function (h) { game.setFireHeld(h); });
+      bindTap(tScratch, function () { game.triggerScratch(); });
+      bindTap(tPounce, function () { game.triggerPounce(); });
+      bindTap(tBeam, function () { game.fireBeam(); });
+      bindTap(tWing, function () { game.triggerWingBurst(); });
+      bindTap(tShield, function () { game.triggerShield(); });
+      bindTap(tUlt, function () { game.triggerUltimate(); });
+
+      function getFsElement() {
+        return document.fullscreenElement || document.webkitFullscreenElement || null;
+      }
+      function syncFsButton() {
+        const active = Boolean(getFsElement());
+        document.documentElement.classList.toggle('is-fullscreen', active);
+        fullscreenBtn.textContent = active ? 'Exit Fullscreen' : '⛶ Fullscreen';
+        setTimeout(function () {
+          window.dispatchEvent(new Event('resize'));
+          canvasEl.focus();
+        }, 60);
+      }
+      fullscreenBtn.addEventListener('click', function () {
+        this.blur();
+        if (getFsElement()) {
+          const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exitFn) exitFn.call(document);
+        } else {
+          const reqFn = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+          if (reqFn) {
+            const p = reqFn.call(document.documentElement);
+            if (p && p.catch) p.catch(function () {});
+          }
+        }
+        canvasEl.focus();
+      });
+      document.addEventListener('fullscreenchange', syncFsButton);
+      document.addEventListener('webkitfullscreenchange', syncFsButton);
+      canvasEl.focus();
+
+      // Register Service Worker for offline PWA playback (works on HTTPS / GitHub Pages & localhost)
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
