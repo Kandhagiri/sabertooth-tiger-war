@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/icon-180.png" />
   <link rel="icon" type="image/png" href="./assets/icons/icon-192.png" />
   <title>Saber Volt: Jungle War</title>
-  <link rel="stylesheet" href="./styles.css?v=14" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <main class="app-shell">
@@ -92,12 +92,19 @@
           </div>
         </div>
 
+        <!-- Offline Readiness Toast -->
+        <div id="offlineToast" class="offline-toast" aria-live="polite"></div>
+
         <!-- 20-Stage Map Picker Modal -->
         <div id="stageModal" class="stage-modal" role="dialog" aria-label="20-Stage Map Picker">
           <div class="stage-modal-card">
             <div class="stage-modal-head">
               <h2>🗺 20-Stage Campaign — Reach the Goal Gate</h2>
               <button id="closeStagesBtn" class="btn secondary" type="button">✕ Close</button>
+            </div>
+            <div class="offline-bar">
+              <span id="offlineStatus" class="offline-status">Checking offline cache…</span>
+              <button id="recacheBtn" class="btn secondary" type="button">↻ Sync Offline</button>
             </div>
             <div id="stageGrid" class="stage-grid"></div>
           </div>
@@ -121,8 +128,8 @@
     </footer>
   </main>
 
-  <script src="./src/audio.js?v=14"></script>
-  <script src="./src/game.js?v=14"></script>
+  <script src="./src/audio.js"></script>
+  <script src="./src/game.js"></script>
   <script>
     (function () {
       const stageBadge = document.getElementById('stageBadge');
@@ -145,6 +152,9 @@
       const stageModal = document.getElementById('stageModal');
       const stageGrid = document.getElementById('stageGrid');
       const closeStagesBtn = document.getElementById('closeStagesBtn');
+      const offlineToast = document.getElementById('offlineToast');
+      const offlineStatus = document.getElementById('offlineStatus');
+      const recacheBtn = document.getElementById('recacheBtn');
       const pauseBtn = document.getElementById('pauseBtn');
       const soundBtn = document.getElementById('soundBtn');
       const mobSoundBtn = document.getElementById('mobSoundBtn');
@@ -289,6 +299,7 @@
         if (!stageModal.classList.contains('open')) {
           game.setPaused(true);
           renderStageMap();
+          updateOfflineStatus(false);
           stageModal.classList.add('open');
         } else {
           stageModal.classList.remove('open');
@@ -415,10 +426,124 @@
       document.addEventListener('webkitfullscreenchange', syncFsButton);
       canvasEl.focus();
 
-      // Register Service Worker for offline PWA playback (works on HTTPS / GitHub Pages & localhost)
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function () {
-          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+      // Immediate Service Worker registration & live iPadOS offline readiness badge
+      const OFFLINE_CACHE = 'saber-volt-v5';
+      const MIN_CACHED_FILES = 24;
+      let toastTimer = null;
+      let toastShownReady = false;
+
+      function showOfflineToast(msg, isWarn) {
+        if (!offlineToast) return;
+        offlineToast.textContent = msg;
+        offlineToast.className = 'offline-toast show' + (isWarn ? ' warn' : ' ok');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          offlineToast.classList.remove('show');
+        }, isWarn ? 5200 : 3600);
+      }
+
+      function updateOfflineStatus(allowToast) {
+        if (!('serviceWorker' in navigator) || !window.isSecureContext) {
+          offlineStatus.textContent = '⚠ Offline requires HTTPS — open https://kandhagiri.github.io/sabertooth-tiger-war/';
+          offlineStatus.className = 'offline-status warn';
+          if (recacheBtn) recacheBtn.style.display = 'none';
+          if (allowToast && location.protocol === 'http:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+            showOfflineToast('⚠ Offline mode needs HTTPS: use kandhagiri.github.io/sabertooth-tiger-war/', true);
+          }
+          return;
+        }
+        if (!('caches' in window)) {
+          offlineStatus.textContent = '⚠ Offline storage unavailable in this browser';
+          offlineStatus.className = 'offline-status warn';
+          return;
+        }
+        caches.open(OFFLINE_CACHE).then(function (cache) {
+          return cache.keys();
+        }).then(function (keys) {
+          const count = keys.length;
+          if (count >= MIN_CACHED_FILES) {
+            offlineStatus.textContent = '✓ Offline Ready (' + count + ' files cached)';
+            offlineStatus.className = 'offline-status ok';
+            if (allowToast && !toastShownReady) {
+              toastShownReady = true;
+              showOfflineToast('✓ Offline Ready — playable without Wi-Fi!', false);
+            }
+          } else {
+            offlineStatus.textContent = '⬇ Caching game files for offline… (' + count + '/' + MIN_CACHED_FILES + ')';
+            offlineStatus.className = 'offline-status';
+          }
+        }).catch(function () {
+          offlineStatus.textContent = '⬇ Initializing offline cache…';
+          offlineStatus.className = 'offline-status';
+        });
+      }
+
+      let swReg = null;
+      if ('serviceWorker' in navigator && window.isSecureContext) {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function (reg) {
+          swReg = reg;
+          if (reg.installing) {
+            reg.installing.addEventListener('statechange', function () {
+              if (this.state === 'activated') updateOfflineStatus(true);
+            });
+          }
+          updateOfflineStatus(false);
+        }).catch(function () {
+          updateOfflineStatus(false);
+        });
+
+        navigator.serviceWorker.ready.then(function (reg) {
+          swReg = reg;
+          updateOfflineStatus(true);
+        });
+
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          updateOfflineStatus(true);
+        });
+
+        navigator.serviceWorker.addEventListener('message', function (event) {
+          if (event.data && event.data.type === 'RECACHED') {
+            recacheBtn.disabled = false;
+            recacheBtn.textContent = '↻ Sync Offline';
+            toastShownReady = false;
+            updateOfflineStatus(true);
+          } else if (event.data && event.data.type === 'RECACHE_ERROR') {
+            recacheBtn.disabled = false;
+            recacheBtn.textContent = '↻ Sync Offline';
+            offlineStatus.textContent = '⚠ Offline sync failed — check Wi-Fi and try again';
+            offlineStatus.className = 'offline-status warn';
+            showOfflineToast('⚠ Offline sync failed — connect to Wi-Fi and retry', true);
+          }
+        });
+      } else {
+        updateOfflineStatus(true);
+      }
+
+      if (recacheBtn) {
+        recacheBtn.addEventListener('click', function () {
+          this.blur();
+          recacheBtn.disabled = true;
+          recacheBtn.textContent = 'Syncing…';
+          offlineStatus.textContent = '⬇ Syncing all game files for offline play…';
+          offlineStatus.className = 'offline-status';
+          const worker = navigator.serviceWorker && (navigator.serviceWorker.controller || (swReg && swReg.active));
+          if (worker) {
+            worker.postMessage({ type: 'RECACHE' });
+          } else if (swReg) {
+            swReg.update().then(function () {
+              recacheBtn.disabled = false;
+              recacheBtn.textContent = '↻ Sync Offline';
+              updateOfflineStatus(true);
+            }).catch(function () {
+              recacheBtn.disabled = false;
+              recacheBtn.textContent = '↻ Sync Offline';
+              showOfflineToast('⚠ Offline sync failed — check Wi-Fi', true);
+            });
+          } else {
+            recacheBtn.disabled = false;
+            recacheBtn.textContent = '↻ Sync Offline';
+            updateOfflineStatus(true);
+          }
         });
       }
     })();

@@ -1,8 +1,9 @@
 {
+  "id": "./index.html",
   "name": "Saber Volt: Jungle War",
   "short_name": "Saber Volt",
-  "description": "Command a Blue Saber-Toothed Tiger army with electric wings and back-mounted laser turrets against Mutant Dragons.",
-  "start_url": "./",
+  "description": "20-stage goal-based adventure starring a Blue Saber-Toothed Tiger with electric wings and a 5-gun spread laser turret.",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "landscape",

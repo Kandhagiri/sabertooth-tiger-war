@@ -28,7 +28,8 @@ This project is a ready-to-host **Progressive Web App (PWA)** (`manifest.webmani
    git push -u origin main
    ```
 3. In GitHub → **Settings → Pages**, select **Deploy from a branch** → **`main`** / **`/ (root)`** and save.
-4. Open the live `https://kandhagiri.github.io/sabertooth-tiger-war/` URL **once** in iPad Safari while online, then tap **Share → Add to Home Screen**. It launches full-screen like a native app and works offline afterward (Service Workers require HTTPS such as GitHub Pages or `localhost`).
+4. Open `https://kandhagiri.github.io/sabertooth-tiger-war/` in iPad Safari while online, then tap **Share → Add to Home Screen**.
+5. **Important iPadOS step:** Open the new **Home Screen icon once while still on Wi-Fi** and wait for the **`✓ Offline Ready`** toast (or check **🗺 Stages → Offline status**). iPadOS isolates Home Screen app storage from Safari, so the icon needs to cache once before you turn on Airplane Mode. Plain `http://` LAN IPs (like `192.168.x.x:8080`) cannot enable offline Service Workers—always install from the `https://` GitHub Pages link.
 
 ## Controls
 

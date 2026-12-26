@@ -817,3 +817,63 @@ html.touch-ui .controls-bar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Offline Readiness Toast & Stage Modal Status Strip */
+.offline-toast {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%) translateY(14px);
+  z-index: 40;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  background: rgba(6, 28, 30, 0.9);
+  border: 1.4px solid rgba(74, 222, 128, 0.8);
+  color: #bbf7d0;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.offline-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.offline-toast.warn {
+  background: rgba(48, 24, 8, 0.92);
+  border-color: rgba(251, 191, 36, 0.85);
+  color: #fef3c7;
+}
+
+.offline-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(15, 32, 38, 0.78);
+  border: 1px solid rgba(103, 232, 249, 0.25);
+  font-size: 0.76rem;
+}
+
+.offline-status {
+  color: #bae6fd;
+  font-weight: 600;
+}
+
+.offline-status.ok {
+  color: #4ade80;
+}
+
+.offline-status.warn {
+  color: #fbbf24;
+}
